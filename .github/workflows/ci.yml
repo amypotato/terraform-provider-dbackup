@@ -108,11 +108,12 @@ jobs:
         with:
           terraform_version: ${{ matrix.version }}
           terraform_wrapper: false
-      - name: Check generated schema reference
+      - name: Validate examples and check generated documentation
         if: matrix.cli == 'terraform' && matrix.current
         run: |
           make docs
-          git diff --exit-code -- docs/reference.md
+          git diff --exit-code -- docs
+          test -z "$(git ls-files --others --exclude-standard -- docs)"
       - name: Test against disposable DBackup
         env:
           CLI: ${{ matrix.cli }}

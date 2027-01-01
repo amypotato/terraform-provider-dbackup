@@ -1,6 +1,6 @@
 # DBackup provider reference
 
-Generated with `make docs`. See [the guide](../README.md) for permissions, defaults and import IDs.
+Generated with `make docs`. See [provider setup](index.md) and [compatibility](compatibility.md).
 
 ## Provider
 
@@ -14,6 +14,8 @@ Manage a DBackup instance with a tenant-scoped API key.
 ## dbackup_connection_share
 
 Exclusive sharing policy for one channel or destination. Removing a destination share can delete customer backups.
+
+[Usage and import](resources/connection_share.md)
 
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
@@ -29,6 +31,8 @@ Exclusive sharing policy for one channel or destination. Removing a destination 
 
 A saved login. Creation requires data_wo and data_wo_version. Import never reveals credentials.
 
+[Usage and import](resources/credential.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `data_wo` | `map(string)` | optional, sensitive, write only | Complete profile payload, e.g. username and password. |
@@ -42,6 +46,8 @@ A saved login. Creation requires data_wo and data_wo_version. Import never revea
 
 Assign matching databases to a tenant. Rule edits replace the rule. Import with source_id/rule_id.
 
+[Usage and import](resources/database_assignment_rule.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
@@ -53,6 +59,8 @@ Assign matching databases to a tenant. Rule edits replace the rule. Import with 
 ## dbackup_destination
 
 A DBackup storage connection. Use a saved credential or write-only secrets.
+
+[Usage and import](resources/destination.md)
 
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
@@ -69,6 +77,8 @@ A DBackup storage connection. Use a saved credential or write-only secrets.
 
 A DBackup storage connection. Use a saved credential or write-only secrets.
 
+[Usage and import](resources/directory_source.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
@@ -83,6 +93,8 @@ A DBackup storage connection. Use a saved credential or write-only secrets.
 ## dbackup_job
 
 A database, file or combined backup job. Starts paused by default.
+
+[Usage and import](resources/job.md)
 
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
@@ -119,6 +131,8 @@ A database, file or combined backup job. Starts paused by default.
 
 A DBackup notification connection. Use a saved credential or write-only secrets.
 
+[Usage and import](resources/notification_channel.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
@@ -133,6 +147,8 @@ A DBackup notification connection. Use a saved credential or write-only secrets.
 ## dbackup_source
 
 A DBackup database connection. Use a saved credential or write-only secrets.
+
+[Usage and import](resources/source.md)
 
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
@@ -149,6 +165,8 @@ A DBackup database connection. Use a saved credential or write-only secrets.
 
 A customer tenant. Requires a home-tenant key. Never forces deletion of a populated tenant.
 
+[Usage and import](resources/tenant.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
@@ -159,6 +177,8 @@ A customer tenant. Requires a home-tenant key. Never forces deletion of a popula
 
 An existing account's membership. Import with tenant_id/user_id.
 
+[Usage and import](resources/tenant_member.md)
+
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
 | `group_id` | `string` | required | Group within the tenant. |
@@ -168,21 +188,21 @@ An existing account's membership. Import with tenant_id/user_id.
 
 ## Data sources
 
-Supply exactly one of `name` or `id`. Each data source returns both attributes. Names are case-sensitive and must be unique within the visible collection.
+Supply exactly one of `name` or `id`. The lookup returns both. Names must match exactly and be unique within the visible collection.
 
-- `dbackup_api_key`
-- `dbackup_credential`
-- `dbackup_destination`
-- `dbackup_directory_source`
-- `dbackup_encryption_profile`
-- `dbackup_exclude_pattern_preset`
-- `dbackup_group`
-- `dbackup_job`
-- `dbackup_naming_template`
-- `dbackup_notification_channel`
-- `dbackup_notification_template`
-- `dbackup_retention_policy`
-- `dbackup_schedule_preset`
-- `dbackup_source`
-- `dbackup_tenant`
-- `dbackup_user`
+- [`dbackup_api_key`](data-sources/api_key.md)
+- [`dbackup_credential`](data-sources/credential.md)
+- [`dbackup_destination`](data-sources/destination.md)
+- [`dbackup_directory_source`](data-sources/directory_source.md)
+- [`dbackup_encryption_profile`](data-sources/encryption_profile.md)
+- [`dbackup_exclude_pattern_preset`](data-sources/exclude_pattern_preset.md)
+- [`dbackup_group`](data-sources/group.md)
+- [`dbackup_job`](data-sources/job.md)
+- [`dbackup_naming_template`](data-sources/naming_template.md)
+- [`dbackup_notification_channel`](data-sources/notification_channel.md)
+- [`dbackup_notification_template`](data-sources/notification_template.md)
+- [`dbackup_retention_policy`](data-sources/retention_policy.md)
+- [`dbackup_schedule_preset`](data-sources/schedule_preset.md)
+- [`dbackup_source`](data-sources/source.md)
+- [`dbackup_tenant`](data-sources/tenant.md)
+- [`dbackup_user`](data-sources/user.md)

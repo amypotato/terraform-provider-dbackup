@@ -2,7 +2,7 @@
 
 This local proof of concept manages DBackup v5.1.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
 
-[Releases and registry setup](docs/releasing.md) · [Schema reference](docs/reference.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
+[Provider guide](docs/index.md) · [Resources and data sources](docs/reference.md) · [Releases and registry setup](docs/releasing.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
 
 ## Try a paused job
 
@@ -112,11 +112,13 @@ After an interrupted create, check DBackup for the object and import it if prese
 | `make snapshot` | Build and check unsigned GoReleaser archives in `dist/` |
 | `make generate` | Regenerate the full REST client using pinned oapi-codegen and the vendored YAML |
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
-| `make docs` | Generate [reference tables](docs/reference.md) from Terraform's provider schema using Python 3 |
+| `make docs` | Validate HCL examples and generate [provider documentation](docs/index.md) from the schema using Terraform and Python 3.9+ |
 | `python3 test/acceptance.py tofu --schema` | Build in a temporary mirror and test the schema, ID validation and credential planning without Docker. Also accepts `terraform` |
 | `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.1.0` |
 | `make test-upgrade` | Read [state written by the previous provider](docs/compatibility.md#provider-upgrades) with both CLIs |
 | `node --test discovery/probe.test.cjs` | Test the discovery harness |
+
+To change the generated documentation, edit the provider schema, [usage notes](scripts/catalog.py), [resource examples](examples/resources) or [page generator](scripts/reference.py), then run `make docs`. Commit the generated pages with the source changes.
 
 [GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for signing, GitHub Releases and OpenTofu registration.
 
