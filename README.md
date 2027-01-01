@@ -46,6 +46,7 @@ The resource prefix is `dbackup_`. The table lists relevant grants for v5.1.0. O
 | `credential` | `credentials:read`, `credentials:write`, `credentials:delete` | Profile ID |
 | `tenant` | Home tenant with delegated `platform-tenants:read` and `platform-tenants:write` | Customer tenant ID |
 | `tenant_member` | Delegated platform tenant access or `users:read` and `users:write` where DBackup permits self-management | `tenant_id/user_id` |
+| `database_assignment` | Sharing-enabled tenant with `platform-sharing:read` and `platform-sharing:write` | `source_id/database` |
 | `database_assignment_rule` | Sharing-enabled tenant with `platform-sharing:read` and `platform-sharing:write` | `source_id/rule_id` |
 | `connection_share` | Same sharing grants and visibility of all recipients | Connection ID |
 
@@ -125,9 +126,9 @@ To change the generated documentation, edit the provider schema, [usage notes](s
 
 [GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly and groups minor and patch releases that are at least seven days old. Security updates are exempt from the cooldown. See [the release guide](docs/releasing.md) for GPG signatures, dependency inventories, GitHub build provenance and OpenTofu registration.
 
-The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, imports by ID or identity for every resource, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. The suite verifies remote deletion before removing the container.
+The acceptance suite creates a network-isolated instance for each CLI, seeds synthetic accounts and uses a loopback relay over Docker exec. It exercises imports, updates, secret rotation, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. See [test coverage](docs/compatibility.md) for what each fixture verifies.
 
-**POC limits.** These tests use paused jobs and dummy endpoints. They do not prove backup execution, restore, retention of real files, delivery, or remote login after rotation. The CLI tests cover representative adapters and all sixteen lookups. A metadata-only vault fixture verifies job profile linkage without testing encryption. The [discovery suite](discovery/README.md) separately exercised all ten notification adapter types over HTTP. Some reads filter complete collections, so large fleets can hit rate limits. Invitations, manual database assignments, scheduled system tasks, one-off runs, restore and purge are outside this build. Review the [upstream specification license](internal/client/api/LICENSE) before distribution.
+**POC limits.** Full restore, notification delivery and remote login after rotation remain untested. The [discovery suite](discovery/README.md) separately exercised all ten notification adapter types over HTTP. Some reads filter complete collections, so large fleets can hit rate limits. Invitations, scheduled system tasks, one-off runs, restore and purge are outside this build. Review the [upstream specification license](internal/client/api/LICENSE) before distribution.
 
 ## Security
 
