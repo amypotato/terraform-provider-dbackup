@@ -6,7 +6,7 @@ This local proof of concept manages DBackup v5.1.0 through tenant-scoped bearer 
 
 ## Try a paused job
 
-Use Go 1.26 or newer and Make. The CLI tests used OpenTofu 1.13.14 and Terraform 1.17.3 on macOS ARM64. The examples require CLI version 1.11 or newer for write-only arguments. Older versions in that range have not been tested.
+Use Go 1.26 or newer and Make. Use OpenTofu or Terraform 1.11 or newer for write-only arguments. See the [compatibility matrix](docs/compatibility.md) for tested versions and import support.
 
 1. Run these commands from the project root. `make install` builds an unsigned provider for this machine under `.local-mirror`. The name `local/dbackup` and version `0.1.0` are local development coordinates. Nothing needs to be published.
 

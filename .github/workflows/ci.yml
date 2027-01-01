@@ -18,7 +18,12 @@ env:
 
 jobs:
   checks:
-    name: Go tests and generated files
+    name: Go tests (${{ matrix.go }})
+    strategy:
+      matrix:
+        go: ['1.26.x', '1.27.x']
+    env:
+      GOTOOLCHAIN: local
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     steps:
@@ -27,11 +32,12 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ env.GO_VERSION }}
+          go-version: ${{ matrix.go }}
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Check modules and generated client
+        if: matrix.go == env.GO_VERSION
         run: |
           go mod download
           go mod verify
@@ -40,6 +46,7 @@ jobs:
           git diff --exit-code -- internal/client/api go.mod go.sum
       - run: make test
       - run: node --test discovery/probe.test.cjs
+        if: matrix.go == env.GO_VERSION
 
   lint:
     name: Go and workflow lint
@@ -72,13 +79,17 @@ jobs:
       - run: make vulncheck
 
   acceptance:
-    name: Acceptance (${{ matrix.cli }})
+    name: Acceptance (${{ matrix.cli }} ${{ matrix.version }})
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
-        cli: [tofu, terraform]
+        include:
+          - { cli: tofu, version: '1.11.0' }
+          - { cli: tofu, version: '1.13.14', current: true }
+          - { cli: terraform, version: '1.11.0' }
+          - { cli: terraform, version: '1.17.3', current: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -89,15 +100,15 @@ jobs:
       - if: matrix.cli == 'tofu'
         uses: opentofu/setup-opentofu@a1320f892987e89d278cc92dc5adc984fb93aca4 # v2.0.2
         with:
-          tofu_version: '1.13.14'
+          tofu_version: ${{ matrix.version }}
           tofu_wrapper: false
       - if: matrix.cli == 'terraform'
         uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
         with:
-          terraform_version: '1.17.3'
+          terraform_version: ${{ matrix.version }}
           terraform_wrapper: false
       - name: Check generated schema reference
-        if: matrix.cli == 'terraform'
+        if: matrix.cli == 'terraform' && matrix.current
         run: |
           make docs
           git diff --exit-code -- docs/reference.md
