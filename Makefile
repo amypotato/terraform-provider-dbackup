@@ -32,15 +32,15 @@ docs: install
 	python3 scripts/reference.py "$(MIRROR)"
 
 lint:
-	golangci-lint run ./...
+	golangci-lint run --build-tags smoke ./...
 	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
 
 vulncheck:
-	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -test ./...
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -test -tags smoke ./...
 
 snapshot:
 	PROVIDER_NAMESPACE=local goreleaser release --snapshot --clean
 	python3 test/packages.py
 
 smoke:
-	go test -count=1 -v ./test/smoke -args -dist=../../dist -target=$(PLATFORM)
+	go test -tags smoke -count 1 -v ./test/smoke
