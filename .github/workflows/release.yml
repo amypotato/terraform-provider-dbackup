@@ -50,6 +50,8 @@ jobs:
         with:
           version: v2.20.7
           install-only: true
+      - name: Install Syft for archive SBOMs
+        run: bash scripts/install-syft.sh
       - name: Import the release key into a temporary keyring
         env:
           GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}

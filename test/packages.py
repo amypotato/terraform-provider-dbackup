@@ -6,7 +6,20 @@ from pathlib import Path
 import zipfile
 
 
+def check_sbom(path, archive, digest):
+    sbom = json.loads(path.read_text())
+    assert sbom["spdxVersion"] == "SPDX-2.3", path
+    packages = {p["name"]: p for p in sbom["packages"]}
+    assert "github.com/hashicorp/terraform-plugin-framework" in packages, path
+    assert {
+        "algorithm": "SHA256",
+        "checksumValue": digest,
+    } in packages[archive]["checksums"], path
+
+
 def check_packages():
+    if not __debug__:
+        raise RuntimeError("Package verification requires Python assertions")
     dist = Path("dist")
     version = json.loads((dist / "metadata.json").read_text())["version"]
     project = "terraform-provider-dbackup"
@@ -37,12 +50,15 @@ def check_packages():
                     "DBackup-API-NOTICE.md",
                 }, archive.name
             expected[archive.name] = hashlib.sha256(archive.read_bytes()).hexdigest()
+            sbom = dist / (archive.name + ".spdx.json")
+            check_sbom(sbom, archive.name, expected[archive.name])
+            expected[sbom.name] = hashlib.sha256(sbom.read_bytes()).hexdigest()
 
     sums = (dist / f"{base}_SHA256SUMS").read_text().splitlines()
     assert sorted(sums) == sorted(
         f"{digest}  {name}" for name, digest in expected.items()
     )
-    print(f"Verified {base} for six platforms and protocol 6.0")
+    print(f"Verified {base} archives and SBOMs for six platforms and protocol 6.0")
 
 
 if __name__ == "__main__":
