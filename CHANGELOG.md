@@ -1,0 +1,19 @@
+# Changelog
+
+## Unreleased
+
+### Added
+
+- Manage paused or scheduled database, directory and combined backup jobs. Configure destinations in upload order, retention policies, encryption profile references and notifications.
+- Manage database sources, directory sources, storage destinations, notification channels and saved credentials. Rotate secrets using write-only arguments and version counters.
+- Manage customer tenants, tenant memberships, database assignment rules and connection sharing policies. Withdrawing a shared destination can delete customer backups. Review the impact in DBackup before enabling `allow_unshare`.
+- Look up existing objects by exact name or ID with [16 data sources](docs/reference.md#data-sources), including read-only templates and encryption profiles.
+- Import all ten resource types by ID. Terraform 1.12 and newer also support identity-based import. Review the first plan for local rotation counters and sharing consent.
+
+### Fixed
+
+- Refresh now preserves the resource identity required by the provider framework when an object disappears outside the provider. This allows OpenTofu and Terraform 1.11 to plan its recreation.
+
+### Preview compatibility
+
+Use OpenTofu or Terraform 1.11 or newer. The [compatibility matrix](docs/compatibility.md) lists the versions tested against DBackup 5.1.0. The `local/dbackup` mirror version `0.1.0` is a development label.

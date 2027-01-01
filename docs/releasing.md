@@ -33,6 +33,8 @@ The snapshot target replaces the contents of `dist/`, builds unsigned archives a
 
 ## Publish a version
 
+Before tagging, move the relevant [Unreleased entries](../CHANGELOG.md) under a heading with the version and date. Leave a fresh Unreleased section for the next change. Call out breaking changes, state migrations and any operator actions. GoReleaser generates GitHub release notes from Git history, so include the upgrade guidance when reviewing the published notes.
+
 Choose an unused version and tag the reviewed commit. For example, the following commands publish a release candidate after CI and environment approval.
 
 ```sh
