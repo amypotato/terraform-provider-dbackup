@@ -1,3 +1,5 @@
+//go:build smoke
+
 // Package smoke exercises a GoReleaser ZIP through both real plugin hosts.
 // It uses a loopback API and never compiles or substitutes the provider.
 package smoke
@@ -7,7 +9,6 @@ import (
 	"context"
 	"crypto/sha256"
 	"encoding/json"
-	"flag"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
@@ -19,12 +20,6 @@ import (
 	"sync"
 	"testing"
 	"time"
-)
-
-var (
-	dist      = flag.String("dist", "", "GoReleaser output directory relative to this test package")
-	target    = flag.String("target", "", "expected native GOOS_GOARCH")
-	namespace = flag.String("namespace", "local", "registry namespace")
 )
 
 const platform = runtime.GOOS + "_" + runtime.GOARCH
@@ -46,20 +41,18 @@ func write(t *testing.T, path string, data []byte) {
 }
 
 func TestPackage(t *testing.T) {
-	if *dist == "" {
-		t.Skip("use make smoke with a built snapshot")
-	}
-	if *target != "" && *target != platform {
-		t.Fatalf("expected %s, running on %s", *target, platform)
+	dist := filepath.Join("..", "..", "dist")
+	if target := os.Getenv("SMOKE_TARGET"); target != "" && target != platform {
+		t.Fatalf("expected %s, running on %s", target, platform)
 	}
 	var meta struct{ Version string }
-	if err := json.Unmarshal(read(t, filepath.Join(*dist, "metadata.json")), &meta); err != nil {
+	if err := json.Unmarshal(read(t, filepath.Join(dist, "metadata.json")), &meta); err != nil {
 		t.Fatal(err)
 	}
 	base := "terraform-provider-dbackup_" + meta.Version
 	name := base + "_" + platform + ".zip"
-	archive := read(t, filepath.Join(*dist, name))
-	sums := read(t, filepath.Join(*dist, base+"_SHA256SUMS"))
+	archive := read(t, filepath.Join(dist, name))
+	sums := read(t, filepath.Join(dist, base+"_SHA256SUMS"))
 	expected := fmt.Sprintf("%x  %s", sha256.Sum256(archive), name)
 	if !strings.Contains("\n"+string(sums)+"\n", "\n"+expected+"\n") {
 		t.Fatalf("missing or incorrect SHA256 for %s", name)
@@ -72,7 +65,11 @@ func TestPackage(t *testing.T) {
 				host = "registry.opentofu.org"
 			}
 			work := t.TempDir()
-			source := strings.ToLower(*namespace) + "/dbackup"
+			namespace := os.Getenv("SMOKE_NAMESPACE")
+			if namespace == "" {
+				namespace = "local"
+			}
+			source := strings.ToLower(namespace) + "/dbackup"
 			mirror := filepath.Join(work, "mirror", host, source)
 			if err := os.MkdirAll(mirror, 0700); err != nil {
 				t.Fatal(err)

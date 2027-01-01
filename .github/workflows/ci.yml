@@ -244,7 +244,7 @@ jobs:
           merge-multiple: true
           path: dist
       - name: Install ZIP and exercise the provider with both CLIs
-        run: >-
-          go test -count=1 -v ./test/smoke -args -dist=../../dist
-          -target=${{ matrix.os }}_${{ matrix.arch }}
-          -namespace=${{ github.ref_type == 'tag' && github.repository_owner || 'local' }}
+        env:
+          SMOKE_TARGET: ${{ matrix.os }}_${{ matrix.arch }}
+          SMOKE_NAMESPACE: ${{ github.ref_type == 'tag' && github.repository_owner || 'local' }}
+        run: go test -tags smoke -count 1 -v ./test/smoke

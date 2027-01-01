@@ -30,7 +30,7 @@ The preferred toolchain is Go 1.27.5. Linux AMD64 also runs vet and race tests o
 
 ## Reproducing a row
 
-For a native check, install both CLIs and run `make snapshot` followed by `make smoke` with the [local packaging tools](releasing.md#rehearse-locally). With a downloaded snapshot artifact extracted under `dist/`, run `go test -count=1 -v ./test/smoke -args -dist=../../dist` directly. No Docker or API credentials are required.
+For a native check, install both CLIs and run `make snapshot` followed by `make smoke` with the [local packaging tools](releasing.md#rehearse-locally). With a downloaded snapshot artifact extracted under `dist/`, run `go test -tags smoke -count 1 -v ./test/smoke` directly. No Docker or API credentials are required.
 
 For live acceptance, install the indicated CLI on your path, Go, Python 3 and Docker. From the repository root run `python3 test/acceptance.py tofu` or `python3 test/acceptance.py terraform`. The suite builds a temporary mirror and creates its own isolated DBackup database. It ignores caller credentials and endpoints. Add `--schema` to check configuration and validation without Docker.
 
