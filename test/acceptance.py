@@ -12,6 +12,7 @@ import subprocess
 import sys
 import tempfile
 import urllib.request
+import time
 import zipfile
 from contextlib import contextmanager
 
@@ -423,6 +424,55 @@ resource "dbackup_connection_share" "invalid" {
     updated[rule]["id"] = repaired[rule]["id"]
     assert repaired == updated
     plan()
+    # Keep a second, unmanaged destination outside the import fixture.
+    second = api("/adapters", "POST", {
+        "type": "storage", "storageRole": "DESTINATION", "adapterId": "s3-generic",
+        "name": "Second storage",
+        "config": {"bucket": "second", "region": "us-east-1",
+                   "endpoint": "https://second.invalid", "accessKeyId": "lab",
+                   "secretAccessKey": secret},
+    })["id"]
+    primary = updated["dbackup_job"]["destinations"][0]
+    alternate = {"adapter_id": second, "retention_policy_id": next(
+        p["id"] for p in api("/templates")["retention"] if p["name"] == "Simple - 14 Days"
+    )}
+
+    def edit_job(targets, resume=False):
+        env["TF_VAR_test_destinations"] = json.dumps(targets)
+        if resume:
+            # Choose a different month so the scheduler never runs this dummy job.
+            env["TF_VAR_resume_schedule"] = f"0 0 1 {time.gmtime().tm_mon % 12 + 1} *"
+        else:
+            env.pop("TF_VAR_resume_schedule", None)
+        cmd("apply", "-no-color", "-auto-approve")
+        remote = next(r for r in api("/jobs") if r["id"] == job)
+        assert remote["enabled"] is resume
+        assert [(d["configId"], d["retentionPolicyId"]) for d in remote["destinations"]] == [
+            (d["adapter_id"], d["retention_policy_id"]) for d in targets
+        ]
+        plan()
+
+    edit_job([primary, alternate], resume=True)
+    edit_job([alternate, primary])
+    edit_job([dict(primary, retention_policy_id=alternate["retention_policy_id"])])
+    edit_job([primary])
+    del env["TF_VAR_test_destinations"]
+    api("/adapters/" + second, "DELETE")
+    assert state() == updated
+
+    # Delete the job through the API. Only the missing job should be recreated.
+    api("/jobs/" + job, "DELETE")
+    cmd("plan", "-detailed-exitcode", "-out=missing.bin", "-no-color", "-input=false", code=2)
+    assert {kind: change["actions"] for kind, change in changes("missing.bin").items()
+            if change["actions"] != ["no-op"]} == {"dbackup_job": ["create"]}
+    cmd("apply", "-no-color", "missing.bin")
+    new_id = state()["dbackup_job"]["id"]
+    assert new_id != job
+    updated["dbackup_job"]["id"] = new_id
+    initial["dbackup_job"]["id"] = new_id
+    assert state() == updated
+    plan()
+
     # Exercise by-ID reads against created fixtures without retaining them in state.
     refs = folder / "lookups.tf"
     refs.write_text(
