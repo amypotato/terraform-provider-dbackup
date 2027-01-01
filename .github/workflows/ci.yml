@@ -8,6 +8,10 @@ on:
     - cron: '17 6 * * 1'
   workflow_dispatch:
   workflow_call:
+    outputs:
+      package_id:
+        description: Immutable artifact containing the tested GoReleaser packages
+        value: ${{ jobs.packages.outputs.package_id }}
 
 permissions:
   contents: read
@@ -161,9 +165,11 @@ jobs:
         run: python3 test/acceptance.py "$CLI" --upgrade
 
   packages:
-    name: Check release packages
+    name: Build and verify provider packages
     runs-on: ubuntu-24.04
     timeout-minutes: 20
+    outputs:
+      package_id: ${{ steps.upload.outputs.artifact-id }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -179,9 +185,28 @@ jobs:
           install-only: true
       - name: Install Syft for archive SBOMs
         run: bash scripts/install-syft.sh
-      - name: Build unsigned snapshots and validate archive layout
+      - run: goreleaser check
+      - name: Build unsigned snapshots
+        if: github.ref_type != 'tag'
+        run: make snapshot
+      - name: Build unsigned tagged packages
+        if: github.ref_type == 'tag'
         run: |
-          goreleaser check
-          make snapshot
+          export PROVIDER_NAMESPACE="${GITHUB_REPOSITORY_OWNER,,}"
+          goreleaser release --clean --skip=publish
+          python3 test/packages.py
       - name: Exercise signing with a disposable subkey
         run: bash test/signing.sh dist/*_SHA256SUMS
+      - name: Upload unsigned packages for testing and promotion
+        id: upload
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: provider-packages-${{ github.run_attempt }}
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
+          path: |
+            dist/metadata.json
+            dist/*_SHA256SUMS
+            dist/*.zip
+            dist/*.zip.spdx.json
