@@ -78,6 +78,8 @@ def lab():
         )
         assert proc.stdout.readline().strip() == "ready"
 
+        forbidden = []
+
         class Relay(BaseHTTPRequestHandler):
             def log_message(self, *_):
                 pass
@@ -85,6 +87,11 @@ def lab():
             def forward(self):
                 auth = self.headers.get("Authorization")
                 if auth != "Bearer " + key or not self.path.startswith("/api/"):
+                    self.send_error(403)
+                    return
+                parts = self.path.split("?")[0].split("/")
+                if {"run", "restore", "restore-files", "purge"}.intersection(parts):
+                    forbidden.append(self.command)
                     self.send_error(403)
                     return
                 body = self.rfile.read(
@@ -111,6 +118,7 @@ def lab():
             Thread(target=server.serve_forever, daemon=True).start()
             try:
                 yield f"http://127.0.0.1:{server.server_port}/api", key, cid
+                assert not forbidden, "unexpected operational request through provider relay"
             finally:
                 server.shutdown()
     finally:
@@ -589,6 +597,23 @@ resource "dbackup_connection_share" "invalid" {
     member = updated["dbackup_tenant_member"]
     members = api("/tenants/" + member["tenant_id"] + "/members")["members"]
     assert member["user_id"] not in [r["id"] for r in members]
+
+    # Reuse the now-empty state. Only the fixture operator can trigger a run
+    # or download the encrypted file, directly inside the isolated container.
+    shutil.copy(ROOT / "test/fixtures/retention.tf", main)
+    docker("cp", str(ROOT / "test/backup.cjs"), cid + ":/tmp/")
+    operator = ("exec", cid, "node", "/tmp/backup.cjs")
+    docker(*operator, "prepare")
+    cmd("apply", "-no-color", "-auto-approve")
+    archive_job = state()["dbackup_job"]["id"]
+    plan()
+    digest = docker(*operator, "run", archive_job)
+    assert len(digest) == 64
+    plan()
+    cmd("destroy", "-no-color", "-auto-approve")
+    assert not state()
+    assert archive_job not in [r["id"] for r in api("/jobs")]
+    assert docker(*operator, "verify") == digest, "backup changed after job destroy"
 
 
 if __name__ == "__main__":

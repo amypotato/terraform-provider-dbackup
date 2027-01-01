@@ -9,7 +9,7 @@ The provider uses plugin protocol 6. The acceptance suite runs against DBackup *
 
 The examples require 1.11 or newer for write-only arguments. Use ID imports on Terraform versions before 1.12. Intermediate releases and other DBackup versions are outside the matrix.
 
-Each CLI runs the same configuration for ten resource types and sixteen lookups. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It scans for synthetic secrets in CLI output, the saved creation plan and state. Jobs stay disabled. No backup, restore, encryption or notification delivery is exercised.
+Each CLI runs the same configuration for ten resource types and sixteen lookups. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It scans for synthetic secrets in CLI output, the saved creation plan and state. A separate synthetic SQLite fixture tests encryption and retrieval after job deletion. The test operator runs the job directly with a separate key inside the isolated container. Restore and notification delivery remain untested.
 
 ## Build and package coverage
 

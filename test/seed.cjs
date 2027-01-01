@@ -12,8 +12,12 @@ const db = new DatabaseSync(file)
 const keys = fixtures(db,'tenant')
 db.prepare('INSERT INTO User (id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,?,?,?)')
   .run(randomUUID(),'New member','member@example.invalid',1,Date.now(),Date.now())
-// Simulate metadata normally created through the UI. No actual key material
-// or delivery configuration is needed because every job stays paused.
+// A separate fixture operator can run a job and retrieve its backup. This
+// key never leaves the container or reaches the provider.
+db.prepare("UPDATE ApiKey SET permissions=? WHERE name='reader'")
+  .run(JSON.stringify(['jobs:execute','jobs:read','storage:read','storage:download']))
+require('node:fs').writeFileSync('/tmp/lab-operator', keys.reader, {mode:0o600})
+// Simulate metadata normally created through the UI.
 const now = Date.now()
 db.prepare('INSERT INTO NotificationTemplate (id,name,tenantId,createdAt,updatedAt) VALUES (?,?,?,?,?)')
   .run(randomUUID(),'Lab failures','default',now,now)
