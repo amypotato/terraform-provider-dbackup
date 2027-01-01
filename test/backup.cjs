@@ -26,6 +26,12 @@ function prepare() {
     JSON.stringify({mode:'local',path:source}),Date.now(),Date.now())
   insert.run('lab-target','Archive','storage','local-filesystem',
     JSON.stringify({basePath}),Date.now(),Date.now())
+  insert.run('lab-sftp','Storage Box','storage','sftp',
+    JSON.stringify({host:'box.invalid',port:23,username:'lab',pathPrefix:'/archive'}),Date.now(),Date.now())
+  const primary = {host:'box.invalid',port:23,type:'ssh-ed25519',key:'synthetic',
+    fingerprint:'SHA256:fixture',pinnedAt:'2026-01-02T03:04:05Z',pinnedBy:'accepted'}
+  db.prepare("UPDATE AdapterConfig SET metadata=? WHERE id='lab-sftp'")
+    .run(JSON.stringify({sshHostKeys:{primary}}))
   db.prepare('INSERT INTO DatabaseListCache (adapterConfigId,databasesJson,readAt,attemptedAt) VALUES (?,?,?,?)')
     .run('lab-source',JSON.stringify([{name:'marker.sqlite',tableCount:1}]),Date.now(),Date.now())
   // Seed the disposable vault using the v5.1.0 envelope for a random key.

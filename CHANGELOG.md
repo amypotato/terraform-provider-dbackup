@@ -4,6 +4,7 @@
 
 ### Added
 
+- Inspect SSH host key verification, saved fingerprints and endpoint matches without making a network probe.
 - Manage ordered email recipient and database lists with `config_lists`.
 - Inspect public connection settings and credential references by name or ID.
 - Read cached inventory and job coverage with `dbackup_database_catalog`. Use `dbackup_live_databases` for explicit live discovery.
