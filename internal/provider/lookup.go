@@ -5,6 +5,9 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"maps"
+
+	"github.com/hashicorp/terraform-plugin-framework/attr"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -28,9 +31,10 @@ type lookupState struct {
 }
 
 type lookup struct {
-	name string
-	list func(context.Context, *client.Client) ([]client.Ref, error)
-	c    *client.Client
+	name    string
+	extra   map[string]schema.Attribute
+	resolve func(context.Context, *client.Client, lookupState) (client.Ref, lookupFields, error)
+	c       *client.Client
 }
 
 func (d *lookup) Metadata(_ context.Context, q datasource.MetadataRequest, r *datasource.MetadataResponse) {
@@ -42,6 +46,7 @@ func (d *lookup) Schema(_ context.Context, _ datasource.SchemaRequest, r *dataso
 		"id":   schema.StringAttribute{Description: "Object ID.", Validators: []validator.String{idValidator{}}, Optional: true, Computed: true},
 		"name": schema.StringAttribute{Description: "Exact, case-sensitive name.", Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, Optional: true, Computed: true},
 	}}
+	maps.Copy(r.Schema.Attributes, d.extra)
 }
 
 func (d *lookup) ConfigValidators(context.Context) []datasource.ConfigValidator {
@@ -53,19 +58,25 @@ func (d *lookup) Configure(_ context.Context, q datasource.ConfigureRequest, r *
 }
 
 func findRef(rows []client.Ref, q lookupState) (client.Ref, error) {
-	var found client.Ref
-	for _, row := range rows {
+	return findRow(rows, q, func(r client.Ref) client.Ref { return r })
+}
+
+func findRow[T any](rows []T, q lookupState, ref func(T) client.Ref) (T, error) {
+	var found T
+	matched := false
+	for _, value := range rows {
+		row := ref(value)
 		if known(q.ID) && q.ID.ValueString() == row.ID || known(q.Name) && q.Name.ValueString() == row.Name {
-			if found.ID != "" {
-				return client.Ref{}, errors.New("more than one match. Specify an ID")
+			if matched {
+				return found, errors.New("more than one match. Specify an ID")
 			}
 			if !client.ValidID(row.ID) || row.Name == "" {
-				return client.Ref{}, errors.New("incomplete object metadata")
+				return found, errors.New("incomplete object metadata")
 			}
-			found = row
+			found, matched = value, true
 		}
 	}
-	if found.ID == "" {
+	if !matched {
 		return found, errors.New("no matching object was visible to this key")
 	}
 	return found, nil
@@ -73,37 +84,55 @@ func findRef(rows []client.Ref, q lookupState) (client.Ref, error) {
 
 func (d *lookup) Read(ctx context.Context, q datasource.ReadRequest, r *datasource.ReadResponse) {
 	var v lookupState
-	r.Diagnostics.Append(q.Config.Get(ctx, &v)...)
+	r.Diagnostics.Append(q.Config.GetAttribute(ctx, path.Root("id"), &v.ID)...)
+	r.Diagnostics.Append(q.Config.GetAttribute(ctx, path.Root("name"), &v.Name)...)
 	if r.Diagnostics.HasError() {
 		return
 	}
-	rows, e := d.list(ctx, d.c)
-	if report(&r.Diagnostics, "Cannot list "+d.name, e) {
-		return
-	}
-	row, e := findRef(rows, v)
+	row, fields, e := d.resolve(ctx, d.c, v)
 	if report(&r.Diagnostics, "Cannot resolve "+d.name, e) {
 		return
 	}
-	v.ID = str(row.ID)
-	v.Name = str(row.Name)
-	r.Diagnostics.Append(r.State.Set(ctx, &v)...)
+	r.Diagnostics.Append(r.State.SetAttribute(ctx, path.Root("id"), str(row.ID))...)
+	r.Diagnostics.Append(r.State.SetAttribute(ctx, path.Root("name"), str(row.Name))...)
+	for key, value := range fields {
+		r.Diagnostics.Append(r.State.SetAttribute(ctx, path.Root(key), value)...)
+	}
+}
+
+type lookupFields map[string]attr.Value
+
+// Select one authorized row before decoding additional fields. Unrelated
+// objects may use newer configuration formats.
+func detailLookup[T any](name string, extra map[string]schema.Attribute,
+	list func(context.Context, *client.Client) ([]T, error), ref func(T) client.Ref,
+	fields func(context.Context, T) (lookupFields, error)) func() datasource.DataSource {
+	return func() datasource.DataSource {
+		return &lookup{name: name, extra: extra, resolve: func(ctx context.Context, c *client.Client, q lookupState) (client.Ref, lookupFields, error) {
+			rows, err := list(ctx, c)
+			if err != nil {
+				return client.Ref{}, nil, err
+			}
+			match, err := findRow(rows, q, ref)
+			if err != nil {
+				return client.Ref{}, nil, err
+			}
+			var values lookupFields
+			if fields != nil {
+				values, err = fields(ctx, match)
+			}
+			return ref(match), values, err
+		}}
+	}
 }
 
 func lookups() []func() datasource.DataSource {
 	var list []func() datasource.DataSource
 	add := func(name string, fn func(context.Context, *client.Client) ([]client.Ref, error)) {
-		list = append(list, func() datasource.DataSource { return &lookup{name: name, list: fn} })
+		list = append(list, detailLookup(name, nil, fn, func(r client.Ref) client.Ref { return r }, nil))
 	}
 	for _, a := range connectionKinds {
-		add(a.name, func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
-			rows, e := a.list(ctx, c)
-			refs := make([]client.Ref, len(rows))
-			for i, v := range rows {
-				refs[i] = v.Ref
-			}
-			return refs, e
-		})
+		list = append(list, detailLookup(a.name, connectionAttributes(), a.list, func(r remoteAdapter) client.Ref { return r.Ref }, connectionFields))
 	}
 	add("credential", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListCredentialProfiles(ctx, nil))

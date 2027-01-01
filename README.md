@@ -50,7 +50,7 @@ The resource prefix is `dbackup_`. The table lists relevant grants for v5.1.0. O
 | `database_assignment_rule` | Sharing-enabled tenant with `platform-sharing:read` and `platform-sharing:write` | `source_id/rule_id` |
 | `connection_share` | Same sharing grants and visibility of all recipients | Connection ID |
 
-The [data sources](docs/reference.md#data-sources) include `dbackup_health`, `dbackup_connection_health` and `dbackup_job_status` for operational snapshots. Object lookups accept an exact name or ID. They return only the visible object's ID and name. An ambiguous name fails. Supply known IDs directly to avoid extra read permissions.
+The [data sources](docs/reference.md#data-sources) include `dbackup_health`, `dbackup_connection_health` and `dbackup_job_status` for operational snapshots. Object lookups accept an exact name or ID. Connection lookups include the adapter, ownership flags, credential references and allowlisted scalar `config` settings such as SQLite `path`, local `basePath` and SFTP `pathPrefix`. Provided connections omit settings and credential references. An ambiguous name fails. Supply known IDs directly to avoid extra read permissions.
 
 - Read cached inventory with `dbackup_database_catalog`. For coverage checks require `coverage_available`, a recent `last_read_at`, no `last_read_failed` and an empty `uncovered_database_names`. Use `dbackup_live_databases` separately to compare against live names during refresh.
 - Existing connections, credentials, jobs and tenants have corresponding lookups. A provided connection can be referenced by a recipient.
