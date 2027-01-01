@@ -10,3 +10,4 @@ crash*.log
 .env
 __pycache__/
 /terraform-provider-dbackup
+/dist/

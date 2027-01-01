@@ -1,0 +1,80 @@
+# Releasing the DBackup provider
+
+A version tag runs [the release workflow](../.github/workflows/release.yml). It checks the tag, runs the full [CI workflow](../.github/workflows/ci.yml), then uses the GitHub `release` environment to sign and publish a GitHub Release. Pull requests and branch builds have read-only permissions and receive no signing secrets.
+
+## One-time setup
+
+1. For the OpenTofu Registry, use a public GitHub repository named `OWNER/terraform-provider-dbackup`. The workflow uses the lower-case GitHub owner as the release namespace. The `local/dbackup` examples remain usable with the development mirror.
+2. Review distribution rights before publishing. The vendored [DBackup API definition](../internal/client/api/README.md) includes its upstream GPL-3.0 notice. The repository has no top-level project license yet. Choose an appropriate project license and include it in the packages before public distribution.
+3. Restrict creation of `v*` tags to trusted maintainers. Create a GitHub Actions environment named `release`, restrict deployments to matching tags and configure required reviewers where available. Verify the tagged commit before approving a release.
+4. Use a dedicated passphrase-protected GPG signing key and configure the following values in that environment. Keep the private key out of the repository, workflow logs and registry forms.
+
+| Environment setting | Value |
+|---|---|
+| Secret `GPG_PRIVATE_KEY` | ASCII-armored private signing key, including header and footer |
+| Secret `GPG_PASSPHRASE` | Passphrase for that key |
+| Variable `GPG_FINGERPRINT` | Full signing key fingerprint without spaces |
+
+The publish job uses the built-in `GITHUB_TOKEN` with `contents: write`. No personal token or registry token is needed. The workflow fails before publication if signing inputs are missing.
+
+## Rehearse locally
+
+Use Go 1.27, golangci-lint v2.16.0 and GoReleaser v2.20.7 to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform.
+
+```sh
+make lint
+make vulncheck
+make test
+make acceptance
+make snapshot
+```
+
+The snapshot target replaces the contents of `dist/`, builds unsigned archives and verifies their filenames, contents and checksums, including the registry manifest. It works without a GitHub remote or credentials. CI also runs `goreleaser check` in the GitHub checkout.
+
+## Publish a version
+
+Choose an unused version and tag the reviewed commit. For example, the following commands publish a release candidate after CI and environment approval.
+
+```sh
+git tag -a v0.1.0-rc.1 -m "DBackup provider 0.1.0 release candidate 1"
+git push origin v0.1.0-rc.1
+```
+
+GoReleaser marks prerelease versions as prereleases. Use a stable tag such as `v0.1.0` for the registry launch. Do not move an existing tag. Publish a new version for any binary change.
+
+For version `0.1.0`, check the GitHub Release contains all nine assets.
+
+- Six `terraform-provider-dbackup_0.1.0_OS_ARCH.zip` archives for Linux, macOS and Windows on AMD64 and ARM64
+- `terraform-provider-dbackup_0.1.0_manifest.json` declaring protocol 6.0
+- `terraform-provider-dbackup_0.1.0_SHA256SUMS` covering the archives and manifest
+- `terraform-provider-dbackup_0.1.0_SHA256SUMS.sig` containing a detached GPG signature
+
+After downloading the nine assets, verify the signature against the expected public key and check the files.
+
+```sh
+gpg --verify terraform-provider-dbackup_0.1.0_SHA256SUMS.sig terraform-provider-dbackup_0.1.0_SHA256SUMS
+shasum -a 256 -c terraform-provider-dbackup_0.1.0_SHA256SUMS
+```
+
+## Register with OpenTofu
+
+[OpenTofu requires the GitHub issue form UI](https://github.com/opentofu/registry#adding-providers-modules-or-gpg-keys-to-the-opentofu-registry). The release workflow prepares the assets. The two initial submissions are manual.
+
+1. Export only the public key using `gpg --armor --export YOUR_FINGERPRINT`. In the [signing key form](https://github.com/opentofu/registry/issues/new?assignees=&labels=provider-key%2Csubmission&projects=&template=provider_key.yml&title=Provider+Key%3A+), enter the owner namespace, provider name `dbackup` and armored public key. If the owner is an organization, follow the form’s public membership instructions.
+2. After publishing a stable signed release, enter `OWNER/terraform-provider-dbackup` in the [provider form](https://github.com/opentofu/registry/issues/new?assignees=&labels=provider%2Csubmission&projects=&template=provider.yml&title=Provider%3A+).
+3. After approval and indexing, test from a clean directory with the actual namespace and published version. Use `tofu init` without `-plugin-dir` and check the signing key fingerprint in the installation output. Then run `tofu validate` and `tofu providers schema -json`.
+
+```hcl
+terraform {
+  required_providers {
+    dbackup = {
+      source  = "your-namespace/dbackup"
+      version = "0.1.0"
+    }
+  }
+}
+
+provider "dbackup" {}
+```
+
+Subsequent versions use the same signed GitHub Release process. Confirm the new version appears in the registry before updating consumers.

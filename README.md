@@ -2,7 +2,7 @@
 
 This local proof of concept manages DBackup v5.1.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
 
-[Schema reference](docs/reference.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
+[Releases and registry setup](docs/releasing.md) · [Schema reference](docs/reference.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
 
 ## Try a paused job
 
@@ -105,12 +105,17 @@ After an interrupted create, check DBackup for the object and import it if prese
 
 | Command | What it checks |
 |---|---|
+| `make lint` | Run golangci-lint v2 and the pinned actionlint workflow checker |
+| `make vulncheck` | Check provider and test code against the Go vulnerability database |
+| `make snapshot` | Build and check unsigned GoReleaser archives in `dist/` |
 | `make generate` | Regenerate the full REST client using pinned oapi-codegen and the vendored YAML |
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
 | `make docs` | Generate [reference tables](docs/reference.md) from Terraform's provider schema using Python 3 |
 | `python3 test/acceptance.py tofu --schema` | Build in a temporary mirror and test the schema, ID validation and credential planning without Docker. Also accepts `terraform` |
 | `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.1.0` |
 | `node --test discovery/probe.test.cjs` | Test the discovery harness |
+
+[GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for signing, GitHub Releases and OpenTofu registration.
 
 The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, job import, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. A deliberate pause respects DBackup's per-minute API quotas.
 

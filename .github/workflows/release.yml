@@ -1,0 +1,80 @@
+name: Release provider
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  validate:
+    name: Check release tag
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - name: Require vMAJOR.MINOR.PATCH with an optional prerelease suffix
+        run: |
+          number='(0|[1-9][0-9]*)'
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v$number\.$number\.$number(-[0-9A-Za-z-]+(\.[0-9A-Za-z-]+)*)?$ ]]; then
+            echo '::error::Expected a release tag such as v0.1.0 or v0.1.0-rc.1'
+            exit 1
+          fi
+
+  ci:
+    needs: validate
+    uses: ./.github/workflows/ci.yml
+
+  publish:
+    name: Sign and publish GitHub release
+    needs: ci
+    environment: release
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.27.x'
+          cache: false
+      - uses: goreleaser/goreleaser-action@a4f02ab5355a589de60d917a659ce617ed19b3de # v7.3.0
+        with:
+          version: v2.20.7
+          install-only: true
+      - name: Import the release key into a temporary keyring
+        env:
+          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
+          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+        run: |
+          : "${GPG_PRIVATE_KEY:?Set the release environment signing key}"
+          : "${GPG_FINGERPRINT:?Set the signing key fingerprint}"
+          export GNUPGHOME
+          GNUPGHOME=$(mktemp -d "$RUNNER_TEMP/provider-gpg.XXXXXXXX")
+          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
+          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
+          gpg --batch --list-secret-keys "$GPG_FINGERPRINT"
+      - name: Sign checksums and publish release assets
+        env:
+          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          : "${GPG_PASSPHRASE:?Set the release key passphrase}"
+          export PROVIDER_NAMESPACE="${GITHUB_REPOSITORY_OWNER,,}"
+          goreleaser release --clean
+      - name: Remove temporary keyring
+        if: always()
+        run: |
+          if [[ "${GNUPGHOME:-}" == "$RUNNER_TEMP"/provider-gpg.* ]]; then
+            gpgconf --kill gpg-agent
+            rm -rf -- "$GNUPGHOME"
+          fi

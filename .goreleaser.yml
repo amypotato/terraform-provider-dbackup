@@ -1,0 +1,59 @@
+version: 2
+project_name: terraform-provider-dbackup
+
+builds:
+  - binary: '{{ .ProjectName }}_v{{ .Version }}'
+    env:
+      - CGO_ENABLED=0
+    goos: [linux, darwin, windows]
+    goarch: [amd64, arm64]
+    mod_timestamp: '{{ .CommitTimestamp }}'
+    flags: [-trimpath]
+    ldflags:
+      - >-
+        -s -w
+        -X main.version={{ .Version }}
+        -X main.address=registry.opentofu.org/{{ if .Env.PROVIDER_NAMESPACE }}{{ .Env.PROVIDER_NAMESPACE }}{{ else }}local{{ end }}/dbackup
+
+archives:
+  - formats: [zip]
+    name_template: '{{ .ProjectName }}_{{ .Version }}_{{ .Os }}_{{ .Arch }}'
+    files:
+      - README.md
+      - src: internal/client/api/LICENSE
+        dst: DBackup-API-LICENSE
+      - src: internal/client/api/README.md
+        dst: DBackup-API-NOTICE.md
+
+checksum:
+  name_template: '{{ .ProjectName }}_{{ .Version }}_SHA256SUMS'
+  algorithm: sha256
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+
+signs:
+  - artifacts: checksum
+    cmd: gpg
+    stdin: '{{ .Env.GPG_PASSPHRASE }}'
+    args:
+      - --batch
+      - --pinentry-mode
+      - loopback
+      - --passphrase-fd
+      - "0"
+      - --local-user
+      - '{{ .Env.GPG_FINGERPRINT }}'
+      - --output
+      - '${signature}'
+      - --detach-sign
+      - '${artifact}'
+
+release:
+  prerelease: auto
+  extra_files:
+    - glob: terraform-registry-manifest.json
+      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
+
+changelog:
+  use: git

@@ -3,7 +3,7 @@ PLATFORM := $(shell go env GOOS)_$(shell go env GOARCH)
 MIRROR ?= $(CURDIR)/.local-mirror
 PACKAGE := local/dbackup/$(VERSION)/$(PLATFORM)/terraform-provider-dbackup_v$(VERSION)
 
-.PHONY: build install generate test acceptance docs
+.PHONY: build install generate test acceptance docs lint vulncheck snapshot
 build:
 	go build -o terraform-provider-dbackup .
 
@@ -25,3 +25,14 @@ acceptance:
 
 docs: install
 	python3 scripts/reference.py "$(MIRROR)"
+
+lint:
+	golangci-lint run ./...
+	go run github.com/rhysd/actionlint/cmd/actionlint@v1.7.12
+
+vulncheck:
+	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -test ./...
+
+snapshot:
+	PROVIDER_NAMESPACE=local goreleaser release --snapshot --clean --skip=sign
+	python3 test/packages.py
