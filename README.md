@@ -49,7 +49,7 @@ The resource prefix is `dbackup_`. The table lists relevant grants for v5.1.0. O
 | `database_assignment_rule` | Sharing-enabled tenant with `platform-sharing:read` and `platform-sharing:write` | `source_id/rule_id` |
 | `connection_share` | Same sharing grants and visibility of all recipients | Connection ID |
 
-All [16 data sources](docs/reference.md#data-sources) look up an exact name or ID. They return only the visible object's ID and name. An ambiguous name fails. Supply known IDs directly to avoid extra read permissions.
+The [data sources](docs/reference.md#data-sources) include `dbackup_health`, `dbackup_connection_health` and `dbackup_job_status` for operational snapshots. Object lookups accept an exact name or ID. They return only the visible object's ID and name. An ambiguous name fails. Supply known IDs directly to avoid extra read permissions.
 
 - Existing connections, credentials, jobs and tenants have corresponding lookups. A provided connection can be referenced by a recipient.
 - The five template types require `templates:read`. You can attach them to a job. Template definition changes are available through UI server actions only in the tested release.

@@ -223,10 +223,13 @@ def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None):
     cmd("validate", "-no-color")
     schema = json.loads(cmd("providers", "schema", "-json"))["provider_schemas"]
     provider = next(v for k, v in schema.items() if k.endswith("/local/dbackup"))
-    assert (
-        len(provider["resource_schemas"]) == 10
-        and len(provider["data_source_schemas"]) == 16
-    )
+    if upgrade:
+        assert len(provider["resource_schemas"]) == 10
+        assert len(provider["data_source_schemas"]) == 16
+    else:
+        for kind, pages in (("resource", "resources"), ("data_source", "data-sources")):
+            documented = {"dbackup_" + f.stem for f in (ROOT / "docs" / pages).glob("*.md")}
+            assert set(provider[kind + "_schemas"]) == documented
     # Exercise planning errors without depending on any server-side validation.
     main = folder / "main.tf"
     config_text = main.read_text()
@@ -507,6 +510,9 @@ resource "dbackup_connection_share" "invalid" {
         )
     )
     with refs.open("a") as out:
+        print('data "dbackup_health" "instance" {}', file=out)
+        print(f'data "dbackup_job_status" "latest" {{ job_id = "{updated["dbackup_job"]["id"]}" }}', file=out)
+        print(f'data "dbackup_connection_health" "source" {{ adapter_id = "{source}" }}', file=out)
         for kind, name in {
             "notification_template": "Lab failures",
             "schedule_preset": "Lab daily",

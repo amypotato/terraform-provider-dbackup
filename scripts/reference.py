@@ -52,8 +52,24 @@ def import_example(name):
 """
 
 
+OBSERVATIONS = {
+    "health": ("", "status"),
+    "job_status": ('  job_id = "JOB_ID"\n', "last_status"),
+    "connection_health": ('  adapter_id = "CONNECTION_ID"\n', "status"),
+}
+
+
 def lookup_example(name):
     short = name.removeprefix("dbackup_")
+    if short in OBSERVATIONS:
+        argument, result = OBSERVATIONS[short]
+        return f'''data "{name}" "example" {{
+{argument}}}
+
+output "{short}_result" {{
+  value = data.{name}.example.{result}
+}}
+'''
     example, _, _ = LOOKUPS[short]
     return f"""data "{name}" "example" {{
   name = "{example}"
@@ -171,6 +187,21 @@ Terraform 1.12 and newer also accept `identity = {{ id = "{identifier}" }}` in p
 
 def data_page(name, block):
     short = name.removeprefix("dbackup_")
+    if short in OBSERVATIONS:
+        return f"""# {name} (Data Source)
+
+{block["description"]} Values reflect the time of the read and can change between plans.
+
+## Example usage
+
+```hcl
+{lookup_example(name).rstrip()}
+```
+
+## Schema
+
+{table(block)}
+"""
     _, grant, notes = LOOKUPS[short]
     return f"""# {name} (Data Source)
 
@@ -233,7 +264,7 @@ def generate(provider):
             reference.extend(
                 [
                     "## Data sources",
-                    "Supply exactly one of `name` or `id`. The lookup returns both. Names must match exactly and be unique within the visible collection.",
+                    "For object lookups, supply exactly one of `name` or `id`. The lookup returns both. Health and status data sources have separate inputs. Names must match exactly and be unique within the visible collection.",
                     "\n".join(links),
                 ]
             )
