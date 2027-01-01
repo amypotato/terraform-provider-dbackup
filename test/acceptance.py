@@ -311,6 +311,9 @@ resource "dbackup_connection_share" "invalid" {
         # A refresh could conceal dropped attributes by reading them from the API.
         cmd("plan", "-refresh=false", "-detailed-exitcode", "-no-color", "-input=false")
         cmd("apply", "-refresh-only", "-auto-approve", "-no-color")
+        # The only added managed field must be null on pre-list adapters.
+        for kind in ("source", "directory_source", "destination", "notification_channel"):
+            initial["dbackup_" + kind]["config_lists"] = None
         assert state() == initial, "provider upgrade changed managed attributes"
         plan()
         cmd("destroy", "-no-color", "-auto-approve")
@@ -597,6 +600,24 @@ resource "dbackup_connection_share" "invalid" {
     member = updated["dbackup_tenant_member"]
     members = api("/tenants/" + member["tenant_id"] + "/members")["members"]
     assert member["user_id"] not in [r["id"] for r in members]
+
+    # Exercise an array-only edit and ensure import preserves order and shape.
+    email = (ROOT / "test/fixtures/email.tf").read_text()
+    main.write_text(email)
+    cmd("apply", "-no-color", "-auto-approve")
+    channel = state()["dbackup_notification_channel"]
+    recipients = channel["config_lists"]["to"]
+    assert recipients == ["ops@example.org", "alerts@example.org"]
+    plan()
+    main.write_text(email.replace('"ops@example.org", ', ""))
+    cmd("apply", "-no-color", "-auto-approve")
+    address = "dbackup_notification_channel.email"
+    cmd("state", "rm", address)
+    cmd("import", "-no-color", address, channel["id"])
+    assert state()["dbackup_notification_channel"]["config_lists"]["to"] == recipients[1:]
+    plan()
+    cmd("destroy", "-no-color", "-auto-approve")
+    assert not state()
 
     # Reuse the now-empty state. Only the fixture operator can trigger a run
     # or download the encrypted file, directly inside the isolated container.

@@ -83,6 +83,12 @@ output "{short}_id" {{
 """
 
 
+def type_name(kind):
+    if isinstance(kind, list):
+        return f"{kind[0]}({type_name(kind[1])})"
+    return kind
+
+
 def rows(attrs, prefix=""):
     for name, value in sorted(attrs.items()):
         nested = value.get("nested_type")
@@ -90,7 +96,7 @@ def rows(attrs, prefix=""):
         if nested:
             kind = nested["nesting_mode"] + "(object)"
         elif isinstance(kind, list):
-            kind = f"{kind[0]}({kind[1]})"
+            kind = type_name(kind)
         flags = [
             f.replace("_", " ")
             for f in ("required", "optional", "computed", "sensitive", "write_only")

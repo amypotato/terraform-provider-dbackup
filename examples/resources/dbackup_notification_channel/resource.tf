@@ -1,12 +1,11 @@
-variable "webhook_url" {
-  type      = string
-  sensitive = true
-  ephemeral = true
-}
-
 resource "dbackup_notification_channel" "example" {
-  name               = "Backup failures"
-  adapter            = "generic-webhook"
-  secrets_wo         = { webhookUrl = var.webhook_url }
-  secrets_wo_version = 1
+  name    = "Email alerts"
+  adapter = "email"
+  config = {
+    host   = "smtp.example.org"
+    port   = "587"
+    secure = "starttls"
+    from   = "backup@example.org"
+  }
+  config_lists = { to = ["ops@example.org", "alerts@example.org"] }
 }

@@ -11,17 +11,16 @@ Keep passwords, tokens and URLs containing secrets out of `config`. Prefer an ex
 ## Example usage
 
 ```hcl
-variable "webhook_url" {
-  type      = string
-  sensitive = true
-  ephemeral = true
-}
-
 resource "dbackup_notification_channel" "example" {
-  name               = "Backup failures"
-  adapter            = "generic-webhook"
-  secrets_wo         = { webhookUrl = var.webhook_url }
-  secrets_wo_version = 1
+  name    = "Email alerts"
+  adapter = "email"
+  config = {
+    host   = "smtp.example.org"
+    port   = "587"
+    secure = "starttls"
+    from   = "backup@example.org"
+  }
+  config_lists = { to = ["ops@example.org", "alerts@example.org"] }
 }
 ```
 
@@ -31,6 +30,7 @@ resource "dbackup_notification_channel" "example" {
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
+| `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |
