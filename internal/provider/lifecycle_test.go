@@ -10,9 +10,11 @@ import (
 	"testing"
 
 	"github.com/hashicorp/terraform-plugin-framework/attr"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/tfsdk"
 	"github.com/hashicorp/terraform-plugin-framework/types"
+	"github.com/hashicorp/terraform-plugin-go/tftypes"
 
 	"terraform-provider-dbackup/internal/client"
 )
@@ -151,5 +153,33 @@ func TestAdapterRefreshFiltersRolesAndSecrets(t *testing.T) {
 	s.ID = str("other")
 	if err := kind.read(ctx, c, &s); !errors.Is(err, client.ErrAbsent) {
 		t.Fatalf("wrong role: %v", err)
+	}
+}
+
+func TestMissingMemberWithoutPriorIdentity(t *testing.T) {
+	ctx := t.Context()
+	m := member().(*managed[memberState])
+	m.c = testAPI(t, func(w http.ResponseWriter, _ *http.Request) {
+		_, _ = io.WriteString(w, `{"data":{"members":[]}}`)
+	})
+	var schema resource.SchemaResponse
+	m.Schema(ctx, resource.SchemaRequest{}, &schema)
+	state := tfsdk.State{Schema: schema.Schema}
+	if d := state.Set(ctx, memberState{ID: str("t/user"), Tenant: str("t"), User: str("user"), Group: str("g")}); d.HasError() {
+		t.Fatal(d)
+	}
+	var identity resource.IdentitySchemaResponse
+	m.IdentitySchema(ctx, resource.IdentitySchemaRequest{}, &identity)
+	resp := resource.ReadResponse{State: state, Identity: &tfsdk.ResourceIdentity{
+		Schema: identity.IdentitySchema,
+		Raw:    tftypes.NewValue(identity.IdentitySchema.Type().TerraformType(ctx), nil),
+	}}
+	m.Read(ctx, resource.ReadRequest{State: state}, &resp)
+	if resp.Diagnostics.HasError() || !resp.State.Raw.IsNull() {
+		t.Fatalf("expected missing member to leave state: %v", resp.Diagnostics)
+	}
+	var id types.String
+	if d := resp.Identity.GetAttribute(ctx, path.Root("id"), &id); d.HasError() || id.ValueString() != "t/user" {
+		t.Fatalf("missing prior member ID in response: %v", d)
 	}
 }

@@ -136,6 +136,11 @@ func (m *managed[T]) Read(ctx context.Context, q resource.ReadRequest, r *resour
 	}
 	e := m.read(ctx, m.c, &v)
 	if errors.Is(e, client.ErrAbsent) {
+		// The framework checks identity even for a null state. Older clients
+		// omit it on refresh, so return the ID from the last known state.
+		if r.Identity != nil {
+			r.Diagnostics.Append(r.Identity.SetAttribute(ctx, path.Root("id"), id)...)
+		}
 		r.State.RemoveResource(ctx)
 		return
 	}
