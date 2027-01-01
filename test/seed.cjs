@@ -23,5 +23,11 @@ db.prepare('INSERT INTO SchedulePreset (id,name,tenantId,schedule,createdAt,upda
   .run(randomUUID(),'Lab daily','default','0 2 * * *',now,now)
 db.prepare('INSERT INTO ExcludePatternPreset (id,name,tenantId,patterns,createdAt,updatedAt) VALUES (?,?,?,?,?,?)')
   .run(randomUUID(),'Lab excludes','default','["*.tmp"]',now,now)
+// The isolated lifecycle suite performs hundreds of reads during refresh.
+// Give this empty test database enough quota for one run.
+for (const [key, value] of [['rateLimit.api.points', '1000'], ['rateLimit.mutation.points', '200']]) {
+  db.prepare('INSERT OR REPLACE INTO SystemSetting (key,value,updatedAt) VALUES (?,?,?)')
+    .run(key, value, now)
+}
 db.close()
 process.stdout.write(keys.broad)

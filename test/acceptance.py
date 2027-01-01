@@ -10,7 +10,6 @@ import shutil
 import subprocess
 import sys
 import tempfile
-import time
 import urllib.request
 import zipfile
 from contextlib import contextmanager
@@ -60,6 +59,12 @@ def lab():
         )
         for file in ("test/seed.cjs", "test/relay.cjs", "discovery/probe.cjs"):
             docker("cp", str(ROOT / file), cid + ":/tmp/")
+        # The relay exits on EOF when run without stdin. Wait for schema creation
+        # before seeding, then let the isolated app load its test quotas on startup.
+        assert docker("exec", cid, "node", "/tmp/relay.cjs") == "ready"
+        key = docker("exec", cid, "node", "/tmp/seed.cjs", nonce)
+        assert key.startswith("dbackup_")
+        docker("restart", "-t", "3", cid)
         proc = subprocess.Popen(
             ["docker", "exec", "-i", cid, "node", "/tmp/relay.cjs"],
             stdin=subprocess.PIPE,
@@ -67,8 +72,6 @@ def lab():
             text=True,
         )
         assert proc.stdout.readline().strip() == "ready"
-        key = docker("exec", cid, "node", "/tmp/seed.cjs", nonce)
-        assert key.startswith("dbackup_")
 
         class Relay(BaseHTTPRequestHandler):
             def log_message(self, *_):
@@ -211,10 +214,26 @@ resource "dbackup_connection_share" "invalid" {
             if r["mode"] == "managed"
         }
 
+    def api(path, method="GET", body=None):
+        request = urllib.request.Request(
+            endpoint + path,
+            method=method,
+            data=json.dumps(body).encode() if body is not None else None,
+            headers={
+                "Authorization": "Bearer " + key,
+                "Content-Type": "application/json",
+            },
+        )
+        with http.open(request, timeout=30) as response:
+            result = json.load(response)
+        if isinstance(result, dict):
+            assert not result.get("error") and result.get("success", True), path
+            return result.get("data", result)
+        return result
+
     def plan(code=0):
         cmd("plan", "-detailed-exitcode", "-no-color", "-input=false", code=code)
 
-    started = time.monotonic()
     cmd("plan", "-out=plan.bin", "-no-color", "-input=false")
     with zipfile.ZipFile(folder / "plan.bin") as archive:
         for name in archive.namelist():
@@ -244,18 +263,26 @@ resource "dbackup_connection_share" "invalid" {
     protected.append(secret)
     env["TF_VAR_secret"] = secret
     cmd("apply", "-no-color", "-auto-approve")
-    assert state()["dbackup_job"]["id"] == job
-    plan()
-    # Give the instance a fresh minute of API quota before drift and destroy.
-    time.sleep(max(0, 62 - (time.monotonic() - started)))
-    req = urllib.request.Request(
-        endpoint + "/jobs/" + job,
-        method="PUT",
-        data=b'{"schedule":"30 4 * * *"}',
-        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+    updated = state()
+    assert initial.keys() == updated.keys()
+    for kind, old in initial.items():
+        new = updated[kind]
+        assert old != new, f"{kind} had no lifecycle change"
+        # Rule edits end the old rule and create a replacement. All other
+        # updates must preserve identity, including credential rotation.
+        replaced = kind == "dbackup_database_assignment_rule"
+        assert (old["id"] != new["id"]) == replaced, kind
+    assert updated["dbackup_connection_share"]["all_tenants"]
+    assert (
+        updated["dbackup_tenant_member"]["group_id"]
+        != initial["dbackup_tenant_member"]["group_id"]
     )
-    with http.open(req) as r:
-        assert r.status == 200
+    assert (
+        updated["dbackup_job"]["encryption_profile_id"]
+        == initial["dbackup_job"]["encryption_profile_id"]
+    )
+    plan()
+    api("/jobs/" + job, "PUT", {"schedule": "30 4 * * *"})
     plan(2)
     cmd("apply", "-no-color", "-auto-approve")
     plan()
@@ -283,16 +310,36 @@ resource "dbackup_connection_share" "invalid" {
             print(f'data "dbackup_{kind}" "by_name" {{ name = "{name}" }}', file=out)
     plan()
     refs.unlink()
+    # Verify child deletions while their parent routes are still reachable.
+    cmd(
+        "destroy",
+        "-no-color",
+        "-auto-approve",
+        "-target=dbackup_connection_share.notice",
+        "-target=dbackup_database_assignment_rule.orders",
+    )
+    channel = updated["dbackup_notification_channel"]["id"]
+    assert api(f"/adapters/{channel}/share")["shared"] is False
+    source = updated["dbackup_source"]["id"]
+    rules = api(f"/adapters/{source}/database-assignments/rules")
+    assert not any(rule["validUntil"] is None for rule in rules)
     cmd("destroy", "-no-color", "-auto-approve")
     assert not state()
-    # Destroy must also take effect remotely. An empty state alone cannot
-    # distinguish a correct delete from a provider that forgot the object.
-    req = urllib.request.Request(
-        endpoint + "/jobs", headers={"Authorization": "Bearer " + key}
-    )
-    with http.open(req) as r:
-        jobs = json.load(r)
-        assert isinstance(jobs, list) and not any(row["id"] == job for row in jobs)
+    for kind, route in {
+        "job": "/jobs",
+        "source": "/adapters?type=database",
+        "directory_source": "/adapters?type=storage&role=SOURCE",
+        "destination": "/adapters?type=storage&role=DESTINATION",
+        "notification_channel": "/adapters?type=notification",
+        "credential": "/credentials",
+        "tenant": "/tenants",
+    }.items():
+        rows = api(route)
+        assert isinstance(rows, list), kind
+        assert updated["dbackup_" + kind]["id"] not in [r["id"] for r in rows], kind
+    member = updated["dbackup_tenant_member"]
+    members = api("/tenants/" + member["tenant_id"] + "/members")["members"]
+    assert member["user_id"] not in [r["id"] for r in members]
 
 
 if __name__ == "__main__":

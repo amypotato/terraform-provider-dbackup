@@ -10,19 +10,19 @@ variable "revision" {
 }
 
 resource "dbackup_credential" "login" {
-  name            = "Test login"
+  name            = "Test login ${var.revision}"
   type            = "USERNAME_PASSWORD"
   data_wo         = { username = "lab", password = var.secret }
   data_wo_version = var.revision
 }
 resource "dbackup_source" "db" {
-  name          = "Test MySQL"
+  name          = "Test MySQL ${var.revision}"
   adapter       = "mysql"
   config        = { host = "mysql.invalid", port = 3306 }
   credential_id = dbackup_credential.login.id
 }
 resource "dbackup_destination" "storage" {
-  name    = "Test storage"
+  name    = "Test storage ${var.revision}"
   adapter = "s3-generic"
   config = {
     bucket         = "lab"
@@ -34,14 +34,14 @@ resource "dbackup_destination" "storage" {
   secrets_wo_version = var.revision
 }
 resource "dbackup_directory_source" "files" {
-  name               = "Test SFTP"
+  name               = "Test SFTP ${var.revision}"
   adapter            = "sftp"
   config             = { host = "sftp.invalid", username = "lab" }
   secrets_wo         = { password = var.secret }
   secrets_wo_version = var.revision
 }
 resource "dbackup_notification_channel" "notify" {
-  name               = "Test webhook"
+  name               = "Test webhook ${var.revision}"
   adapter            = "generic-webhook"
   secrets_wo         = { webhookUrl = "https://notify.invalid/${var.secret}" }
   secrets_wo_version = var.revision
@@ -84,13 +84,15 @@ resource "dbackup_tenant" "customer" {
 }
 resource "dbackup_connection_share" "notice" {
   adapter_id    = dbackup_notification_channel.notify.id
-  tenant_ids    = [dbackup_tenant.customer.id]
+  tenant_ids    = var.revision == 1 ? [dbackup_tenant.customer.id] : null
+  all_tenants   = var.revision == 2
   allow_unshare = true
 }
 resource "dbackup_database_assignment_rule" "orders" {
   source_id = dbackup_source.db.id
   tenant_id = dbackup_tenant.customer.id
   pattern   = "orders_*"
+  priority  = var.revision
 }
 data "dbackup_user" "member" {
   name = "New member"
