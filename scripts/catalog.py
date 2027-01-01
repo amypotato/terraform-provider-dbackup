@@ -138,7 +138,7 @@ LOOKUPS = {
     "retention_policy": (
         "Keep All",
         "templates:read",
-        "Use the policy ID in a job’s `destinations[].retention_policy_id`.",
+        "Check `mode`, `keep_count` or `smart_counts` before using the policy ID in a job’s `destinations[].retention_policy_id`.",
     ),
     "schedule_preset": (
         "Nightly",
@@ -153,7 +153,7 @@ LOOKUPS = {
     "notification_template": (
         "Failed jobs",
         "templates:read",
-        "Use the ID in `notification_template_ids`. Omit direct notification channels from that job.",
+        "Check `events_by_channel` by channel ID, then use the template ID in `notification_template_ids`. Omit direct notification channels from that job.",
     ),
     "exclude_pattern_preset": (
         "Temporary files",

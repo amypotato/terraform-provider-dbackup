@@ -74,3 +74,43 @@ data "dbackup_destination" "box" {
     }
   }
 }
+
+data "dbackup_retention_policy" "simple" {
+  name = "Simple - 14 Days"
+  lifecycle {
+    postcondition {
+      condition     = self.mode == "SIMPLE" && self.keep_count == 14 && self.smart_counts == null
+      error_message = "Missing retention count."
+    }
+  }
+}
+
+data "dbackup_notification_template" "alerts" {
+  name = "Lab failures"
+  lifecycle {
+    postcondition {
+      condition     = self.channel_ids == toset(["lab-alerts"]) && self.events_by_channel["lab-alerts"] == toset(["PARTIAL", "FAILED"])
+      error_message = "Incorrect notification filters."
+    }
+  }
+}
+
+data "dbackup_schedule_preset" "daily" {
+  name = "Lab daily"
+  lifecycle {
+    postcondition {
+      condition     = self.schedule == "0 2 * * *"
+      error_message = "Missing schedule."
+    }
+  }
+}
+
+data "dbackup_exclude_pattern_preset" "temporary" {
+  name = "Lab excludes"
+  lifecycle {
+    postcondition {
+      condition     = contains(self.patterns, "*.tmp") && length(self.groups) == 0
+      error_message = "Missing exclusion pattern."
+    }
+  }
+}

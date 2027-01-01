@@ -20,5 +20,8 @@ Supply exactly one of `name` or `id`. Names are case-sensitive. If several objec
 
 | Argument | Type | Behavior | Description |
 |---|---|---|---|
+| `excluded_group_patterns` | `set(string)` | computed | Opt-outs from selected groups. |
+| `groups` | `set(string)` | computed | Selected pattern groups. |
 | `id` | `string` | optional, computed | Object ID. |
 | `name` | `string` | optional, computed | Exact, case-sensitive name. |
+| `patterns` | `set(string)` | computed | Explicit exclusion patterns. |

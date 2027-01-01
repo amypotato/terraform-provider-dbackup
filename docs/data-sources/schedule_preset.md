@@ -22,3 +22,4 @@ Supply exactly one of `name` or `id`. Names are case-sensitive. If several objec
 |---|---|---|---|
 | `id` | `string` | optional, computed | Object ID. |
 | `name` | `string` | optional, computed | Exact, case-sensitive name. |
+| `schedule` | `string` | computed | Cron expression in the scheduler time zone. |

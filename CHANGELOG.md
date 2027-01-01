@@ -4,6 +4,7 @@
 
 ### Added
 
+- Read retention counts, event filters by channel, naming patterns, schedules and exclusion settings from template lookups.
 - Inspect SSH host key verification, saved fingerprints and endpoint matches without making a network probe.
 - Manage ordered email recipient and database lists with `config_lists`.
 - Inspect public connection settings and credential references by name or ID.
