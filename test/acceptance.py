@@ -480,6 +480,10 @@ resource "dbackup_connection_share" "invalid" {
         cmd("apply", "-no-color", "-auto-approve")
         remote = next(r for r in api("/jobs") if r["id"] == job)
         assert remote["enabled"] is resume
+        observations = folder / "scheduler.tf"
+        shutil.copy(ROOT / "test/fixtures/scheduler.tf", observations)
+        plan()
+        observations.unlink()
         assert [(d["configId"], d["retentionPolicyId"]) for d in remote["destinations"]] == [
             (d["adapter_id"], d["retention_policy_id"]) for d in targets
         ]

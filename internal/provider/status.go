@@ -121,6 +121,7 @@ func readConnectionHealth(ctx context.Context, c *client.Client, s *connectionHe
 
 type jobStatusState struct {
 	ID        types.String `tfsdk:"job_id"`
+	Next      types.String `tfsdk:"next_run_at"`
 	Status    types.String `tfsdk:"last_status"`
 	Started   types.String `tfsdk:"last_started_at"`
 	Success   types.String `tfsdk:"last_success_at"`
@@ -134,6 +135,7 @@ func jobStatus() datasource.DataSource {
 		Description: "Whole-job run history for a visible job. Requires jobs:read. Last run fields are null before the first run.",
 		Attributes: map[string]schema.Attribute{
 			"job_id":          statusID("Job ID."),
+			"next_run_at":     nextRunAttribute(),
 			"last_status":     schema.StringAttribute{Computed: true, Description: "Status of the most recently started run."},
 			"last_started_at": schema.StringAttribute{Computed: true, Description: "Start of the latest run (UTC)."},
 			"last_success_at": schema.StringAttribute{Computed: true, Description: "Start of the latest successful run (UTC), if any."},
@@ -144,11 +146,16 @@ func jobStatus() datasource.DataSource {
 }
 func readJobStatus(ctx context.Context, c *client.Client, s *jobStatusState) error {
 	// The runs endpoint returns an empty history even for unknown IDs.
-	jobs, err := client.Decode[[]client.Ref](c.ListJobs(ctx))
+	jobs, err := listScheduledJobs(ctx, c)
 	if err != nil {
 		return err
 	}
-	if _, err = findRef(jobs, lookupState{ID: s.ID}); err != nil {
+	job, err := findRow(jobs, lookupState{ID: s.ID}, scheduledRef)
+	if err != nil {
+		return err
+	}
+	s.Next, err = job.nextRun()
+	if err != nil {
 		return err
 	}
 	r, err := client.Decode[client.Envelope[struct {

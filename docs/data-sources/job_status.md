@@ -23,5 +23,6 @@ output "job_status_result" {
 | `last_started_at` | `string` | computed | Start of the latest run (UTC). |
 | `last_status` | `string` | computed | Status of the most recently started run. |
 | `last_success_at` | `string` | computed | Start of the latest successful run (UTC), if any. |
+| `next_run_at` | `string` | computed | Next execution calculated by DBackup (RFC 3339). Null when paused or no next occurrence is known. |
 | `partial_30d` | `number` | computed | Partially successful runs over 30 days. |
 | `succeeded_30d` | `number` | computed | Successful runs over 30 days. |
