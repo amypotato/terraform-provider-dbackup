@@ -1,0 +1,53 @@
+name: Bug report
+description: Report unexpected provider behavior with a minimal reproduction.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **This report is public.** For suspected vulnerabilities, use the repository's Security tab and follow SECURITY.md.
+        Remove real names, IDs, hostnames, keys, passwords and webhook URLs. Never attach raw logs, state files, saved plans or backups.
+  - type: input
+    id: versions
+    attributes:
+      label: Versions and platform
+      description: Include OpenTofu or Terraform, the provider version or commit, DBackup and the operating system.
+      placeholder: OpenTofu 1.13.14, provider commit abc1234, DBackup 5.1.0, Linux AMD64
+    validations:
+      required: true
+  - type: input
+    id: affected
+    attributes:
+      label: Affected resource, data source or provider operation
+      placeholder: dbackup_job import
+    validations:
+      required: true
+  - type: textarea
+    id: configuration
+    attributes:
+      label: Minimal configuration
+      description: Use fictional identifiers and variable references for sensitive inputs.
+      render: hcl
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      description: Include the commands and any relevant tenant role or permission names. Omit credentials.
+      placeholder: |
+        1. Create a paused job in a disposable instance.
+        2. Import it by ID.
+        3. Run a second plan.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected behavior
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: Actual behavior
+      description: Describe what changed. Include only a short, redacted diagnostic if useful.
+    validations:
+      required: true

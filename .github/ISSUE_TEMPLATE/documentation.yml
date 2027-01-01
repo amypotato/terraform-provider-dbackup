@@ -1,0 +1,17 @@
+name: Documentation correction
+description: Flag an incorrect example, missing explanation or broken link.
+body:
+  - type: input
+    id: page
+    attributes:
+      label: Page or example
+      description: Provide the public documentation URL or a path in this repository.
+    validations:
+      required: true
+  - type: textarea
+    id: correction
+    attributes:
+      label: What should change?
+      description: Describe what was unclear and what would help. Omit credentials, state, logs and private URLs. Follow SECURITY.md for security concerns.
+    validations:
+      required: true

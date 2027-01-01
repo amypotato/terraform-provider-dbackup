@@ -1,0 +1,33 @@
+name: Feature request
+description: Propose a provider capability or an improvement to an existing workflow.
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Search existing issues first. Use fictional examples and omit credentials, real infrastructure details, state and plans.
+        Follow SECURITY.md for suspected vulnerabilities.
+  - type: textarea
+    id: use-case
+    attributes:
+      label: What are you trying to do?
+      description: Describe the workflow, the affected resource or data source and any current workaround.
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed behavior
+      description: Explain the desired outcome and how it should affect existing jobs, backups or tenants.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Example configuration
+      description: Sketch the configuration you would like to write.
+      render: hcl
+  - type: textarea
+    id: api
+    attributes:
+      label: DBackup API support
+      description: If known, include the DBackup version, a link to public API documentation and any required permissions.
