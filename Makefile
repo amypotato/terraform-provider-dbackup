@@ -1,11 +1,12 @@
 VERSION := 0.1.0
 PLATFORM := $(shell go env GOOS)_$(shell go env GOARCH)
+EXE := $(shell go env GOEXE)
 MIRROR ?= $(CURDIR)/.local-mirror
-PACKAGE := local/dbackup/$(VERSION)/$(PLATFORM)/terraform-provider-dbackup_v$(VERSION)
+PACKAGE := local/dbackup/$(VERSION)/$(PLATFORM)/terraform-provider-dbackup_v$(VERSION)$(EXE)
 
 .PHONY: build install generate test acceptance test-upgrade docs lint vulncheck snapshot
 build:
-	go build -o terraform-provider-dbackup .
+	go build -o terraform-provider-dbackup$(EXE) .
 
 install:
 	go build -ldflags "-X main.version=$(VERSION)" -o "$(MIRROR)/registry.terraform.io/$(PACKAGE)" .
