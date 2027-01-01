@@ -57,10 +57,6 @@ func (d *lookup) Configure(_ context.Context, q datasource.ConfigureRequest, r *
 	d.c = configuredClient(q.ProviderData, &r.Diagnostics)
 }
 
-func findRef(rows []client.Ref, q lookupState) (client.Ref, error) {
-	return findRow(rows, q, func(r client.Ref) client.Ref { return r })
-}
-
 func findRow[T any](rows []T, q lookupState, ref func(T) client.Ref) (T, error) {
 	var found T
 	matched := false
@@ -142,9 +138,7 @@ func lookups() []func() datasource.DataSource {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListTenants(ctx))
 		return r.Data, e
 	})
-	add("job", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
-		return client.Decode[[]client.Ref](c.ListJobs(ctx))
-	})
+	list = append(list, jobLookup())
 	for _, s := range []struct{ name, route, field string }{
 		{"encryption_profile", "vault/keys", "keys"}, {"api_key", "api-keys", "keys"}, {"user", "users", "users"}, {"group", "groups", "groups"},
 	} {

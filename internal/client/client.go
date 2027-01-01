@@ -101,7 +101,7 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 // Extra is for fixed, provider-owned GET paths not present in the spec.
 func (c *Client) Extra(ctx context.Context, route string) (*http.Response, error) {
 	switch route {
-	case "templates", "vault/keys", "api-keys":
+	case "templates", "vault/keys", "api-keys", "system/timezone":
 	default:
 		return nil, errors.New("unknown extension route")
 	}

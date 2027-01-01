@@ -17,9 +17,11 @@ The provider builds on the [generated client](../internal/client/api/README.md).
 
 Each managed object has a stable string `id` and an equivalent Terraform identity field. Creates save the returned or composite ID alongside the plan. Updates preserve the ID. The next refresh reads server values. Authorization and transport errors stop refresh. An absent item in a valid collection drops out of state. Never reuse state across tenants.
 
-The provider uses fixed additional reads for `/templates`, `/vault/keys` and `/api-keys`. No provider operation calls a UI server action. The [live method matrix](../discovery/COVERAGE.md) records which calls the release specification omits.
+The provider uses fixed additional reads for `/templates`, `/vault/keys`, `/api-keys` and `/system/timezone`. No provider operation calls a UI server action. The [live method matrix](../discovery/COVERAGE.md) records which calls the release specification omits.
 
 ## Operational data sources
+
+`scheduler` reads `schedulerTimezone` directly from `GET /system/timezone` with an authenticated API key. Job lookups use the preset schedule when linked. The server supplies `overview.nextRunAt` on `GET /jobs`. Paused jobs and schedules with no known next occurrence return null.
 
 `health` reads `GET /health`. `connection_health` reads `GET /adapters/{id}/health-history?limit=1` and omits error messages. `job_status` verifies visibility with `GET /jobs` before reading `GET /jobs/{id}/runs`, since an inaccessible ID can otherwise look like a job with no runs. The newest run comes last in v5.1.0. No data source executes jobs or initiates health probes.
 

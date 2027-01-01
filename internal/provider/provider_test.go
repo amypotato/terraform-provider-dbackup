@@ -139,6 +139,10 @@ func TestAdapterFields(t *testing.T) {
 	}
 }
 
+func findRef(rows []client.Ref, q lookupState) (client.Ref, error) {
+	return findRow(rows, q, func(r client.Ref) client.Ref { return r })
+}
+
 func TestLookup(t *testing.T) {
 	rows := []client.Ref{{ID: "a", Name: "Twin"}, {ID: "b", Name: "Twin"}}
 	for _, name := range []string{"Twin", "twin", "missing"} {
