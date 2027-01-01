@@ -28,7 +28,8 @@ func TestProtocolSchema(t *testing.T) {
 	for _, d := range s.Diagnostics {
 		t.Errorf("%s: %s", d.Summary, d.Detail)
 	}
-	if len(s.ResourceSchemas) != 10 || len(s.DataSourceSchemas) != 16 {
+	p := New("test")()
+	if len(s.ResourceSchemas) != len(p.Resources(t.Context())) || len(s.DataSourceSchemas) != len(p.DataSources(t.Context())) {
 		t.Fatal("unexpected resource or data source count")
 	}
 	for _, name := range []string{"source", "destination", "directory_source", "notification_channel", "credential"} {

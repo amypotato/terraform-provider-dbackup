@@ -18,6 +18,10 @@ Each managed object has a stable string `id` and an equivalent Terraform identit
 
 The provider uses fixed additional reads for `/templates`, `/vault/keys` and `/api-keys`. No provider operation calls a UI server action. The [live method matrix](../discovery/COVERAGE.md) records which calls the release specification omits.
 
+## Operational data sources
+
+`health` reads `GET /health`. `connection_health` reads `GET /adapters/{id}/health-history?limit=1` and omits error messages. `job_status` verifies visibility with `GET /jobs` before reading `GET /jobs/{id}/runs`, since an inaccessible ID can otherwise look like a job with no runs. The newest run comes last in v5.1.0. No data source executes jobs or initiates health probes.
+
 ## Job fields
 
 [Example response fixture](../internal/provider/testdata/job.json) · [Request and response mapping](../internal/provider/job.go)
