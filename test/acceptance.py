@@ -2,6 +2,7 @@
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+import io
 import json
 import os
 from pathlib import Path
@@ -15,6 +16,9 @@ import zipfile
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
+# Pre-release schema v0 baseline. These two versions are local mirror labels.
+BASELINE = "83fe796fe22d5fc237b5e1a42aa1058a602dd818"
+PREVIOUS, CURRENT = "0.0.1", "0.1.0"
 IMAGE = "skyfay/dbackup:v5.1.0"
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -115,27 +119,69 @@ def lab():
             proc.wait(timeout=10)
 
 
-def run(cli, folder, endpoint, key, schema_only):
+def baseline(folder):
+    archive = subprocess.check_output(
+        [
+            "git",
+            "archive",
+            "--format=zip",
+            BASELINE,
+            "--",
+            "go.mod",
+            "go.sum",
+            "internal",
+            "main.go",
+            "test/main.tf",
+        ],
+        cwd=ROOT,
+    )
+    source = folder / "baseline"
+    with zipfile.ZipFile(io.BytesIO(archive)) as files:
+        files.extractall(source)
+    return source
+
+
+def run(cli, folder, endpoint, key, schema_only, upgrade=False):
     host = "registry.opentofu.org" if cli == "tofu" else "registry.terraform.io"
     platform = subprocess.check_output(
         ["go", "env", "GOOS", "GOARCH"], text=True
     ).split()
     mirror = folder / "mirror"
-    package = mirror / host / "local/dbackup/0.1.0" / "_".join(platform)
-    package.mkdir(parents=True)
-    subprocess.run(
-        ["go", "build", "-o", str(package / "terraform-provider-dbackup_v0.1.0"), "."],
-        cwd=ROOT,
-        check=True,
-    )
+
+    def build(source, version):
+        package = mirror / host / "local/dbackup" / version / "_".join(platform)
+        package.mkdir(parents=True)
+        subprocess.run(
+            [
+                "go",
+                "build",
+                "-ldflags",
+                "-X main.version=" + version,
+                "-o",
+                str(package / ("terraform-provider-dbackup_v" + version)),
+                ".",
+            ],
+            cwd=source,
+            check=True,
+        )
+
+    build(ROOT, CURRENT)
+    fixture = ROOT
+    if upgrade:
+        fixture = baseline(folder)
+        build(fixture, PREVIOUS)
     config = folder / "cli.tfrc"
     config.write_text(
         'provider_installation {\n filesystem_mirror { path = "'
         + str(mirror)
         + '" }\n}\n'
     )
-    shutil.copy(ROOT / "test/provider.tf", folder)
-    shutil.copy(ROOT / "test/main.tf", folder)
+    provider_tf = folder / "provider.tf"
+    current_config = (ROOT / "test/provider.tf").read_text()
+    provider_tf.write_text(
+        current_config.replace(CURRENT, PREVIOUS) if upgrade else current_config
+    )
+    shutil.copy(fixture / "test/main.tf", folder)
     secret = secrets.token_hex(20)
     protected = [key, secret]
     env = {
@@ -244,6 +290,21 @@ resource "dbackup_connection_share" "invalid" {
     initial = state()
     assert len(initial) == 10
     plan()
+    if upgrade:
+        lock = folder / ".terraform.lock.hcl"
+        assert f'"{PREVIOUS}"' in lock.read_text()
+        provider_tf.write_text(current_config)
+        cmd("init", "-upgrade", "-input=false")
+        assert f'"{CURRENT}"' in lock.read_text()
+        # A refresh could conceal dropped attributes by reading them from the API.
+        cmd("plan", "-refresh=false", "-detailed-exitcode", "-no-color", "-input=false")
+        cmd("apply", "-refresh-only", "-auto-approve", "-no-color")
+        assert state() == initial, "provider upgrade changed managed attributes"
+        plan()
+        cmd("destroy", "-no-color", "-auto-approve")
+        assert not state()
+        return
+
     job = initial["dbackup_job"]["id"]
     addresses = {
         r["type"]: r["type"] + "." + r["name"]
@@ -424,4 +485,11 @@ if __name__ == "__main__":
             run(cli, Path(work), "http://localhost:3000/api", "fake-key", True)
         else:
             with lab() as (endpoint, key):
-                run(cli, Path(work), endpoint, key, False)
+                run(
+                    cli,
+                    Path(work),
+                    endpoint,
+                    key,
+                    False,
+                    upgrade="--upgrade" in sys.argv,
+                )

@@ -115,6 +115,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 | `make docs` | Generate [reference tables](docs/reference.md) from Terraform's provider schema using Python 3 |
 | `python3 test/acceptance.py tofu --schema` | Build in a temporary mirror and test the schema, ID validation and credential planning without Docker. Also accepts `terraform` |
 | `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.1.0` |
+| `make test-upgrade` | Read [state written by the previous provider](docs/compatibility.md#provider-upgrades) with both CLIs |
 | `node --test discovery/probe.test.cjs` | Test the discovery harness |
 
 [GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for signing, GitHub Releases and OpenTofu registration.

@@ -3,7 +3,7 @@ PLATFORM := $(shell go env GOOS)_$(shell go env GOARCH)
 MIRROR ?= $(CURDIR)/.local-mirror
 PACKAGE := local/dbackup/$(VERSION)/$(PLATFORM)/terraform-provider-dbackup_v$(VERSION)
 
-.PHONY: build install generate test acceptance docs lint vulncheck snapshot
+.PHONY: build install generate test acceptance test-upgrade docs lint vulncheck snapshot
 build:
 	go build -o terraform-provider-dbackup .
 
@@ -22,6 +22,10 @@ test:
 acceptance:
 	python3 test/acceptance.py tofu
 	python3 test/acceptance.py terraform
+
+test-upgrade:
+	python3 test/acceptance.py tofu --upgrade
+	python3 test/acceptance.py terraform --upgrade
 
 docs: install
 	python3 scripts/reference.py "$(MIRROR)"

@@ -21,3 +21,11 @@ Each CLI runs the same configuration for ten resource types and sixteen lookups.
 Install the indicated CLI on your path, Go, Python 3 and Docker. From the repository root run `python3 test/acceptance.py tofu` or `python3 test/acceptance.py terraform`. The suite builds a temporary mirror and creates its own isolated DBackup database. It ignores caller credentials and endpoints. Add `--schema` to check configuration and validation without Docker.
 
 When changing a version, update the workflow and this table together. For a DBackup upgrade, also review the [API mapping](api-contract.md) and rerun [discovery](../discovery/README.md).
+
+## Provider upgrades
+
+Run `make test-upgrade` from a checkout containing commit `83fe796`. CI runs this scenario on both newer CLI versions. Until the first release, the suite builds that pinned pre-release revision and the working tree into a temporary mirror using local version labels `0.0.1` and `0.1.0`.
+
+The earlier build creates all ten resources from its own configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve the resource attributes and IDs. A normal plan must then be empty and destroy must succeed.
+
+Both builds use resource schema version 0. This exercises backward compatibility with real saved state. When a resource changes schema version, keep the old fixture, implement the migration and check the expected new state explicitly.
