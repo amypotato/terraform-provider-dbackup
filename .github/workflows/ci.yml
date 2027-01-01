@@ -18,13 +18,20 @@ env:
 
 jobs:
   checks:
-    name: Go tests (${{ matrix.go }})
+    name: Go tests (${{ matrix.os }}_${{ matrix.arch }})
     strategy:
+      fail-fast: false
       matrix:
-        go: ['1.26.x', '1.27.x']
+        include:
+          - { runner: ubuntu-24.04,     os: linux,   arch: amd64, race: true }
+          - { runner: ubuntu-24.04-arm, os: linux,   arch: arm64, race: true }
+          - { runner: macos-15-intel,   os: darwin,  arch: amd64, race: true }
+          - { runner: macos-15,         os: darwin,  arch: arm64, race: true }
+          - { runner: windows-2025,     os: windows, arch: amd64, race: true }
+          - { runner: windows-11-arm,   os: windows, arch: arm64, race: false }
     env:
       GOTOOLCHAIN: local
-    runs-on: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -32,22 +39,42 @@ jobs:
           persist-credentials: false
       - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
         with:
-          go-version: ${{ matrix.go }}
+          go-version: ${{ env.GO_VERSION }}
+          architecture: ${{ matrix.arch == 'amd64' && 'x64' || 'arm64' }}
           check-latest: true
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+      - run: go vet ./...
+      - run: go build -mod=readonly ./...
+      - run: go test ${{ matrix.race && '-race' || '' }} ./...
+      - if: matrix.runner == 'ubuntu-24.04'
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
         with:
           node-version: '24'
       - name: Check modules and generated client
-        if: matrix.go == env.GO_VERSION
+        if: matrix.runner == 'ubuntu-24.04'
         run: |
           go mod download
           go mod verify
           go mod tidy -diff
           make generate
           git diff --exit-code -- internal/client/api go.mod go.sum
-      - run: make test
       - run: node --test discovery/probe.test.cjs
-        if: matrix.go == env.GO_VERSION
+        if: matrix.runner == 'ubuntu-24.04'
+
+  compatibility:
+    name: Go 1.26 compatibility
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    env:
+      GOTOOLCHAIN: local
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-go@d8cbb8045d7f43706b9177cceb36c1f91a6644d5 # v7.1.0
+        with:
+          go-version: '1.26.x'
+          check-latest: true
+      - run: make test
 
   lint:
     name: Go and workflow lint
