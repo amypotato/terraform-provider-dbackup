@@ -1,0 +1,275 @@
+"""CLI acceptance against a new, isolated v5.1.0 instance. No caller-supplied endpoint."""
+
+from http.server import BaseHTTPRequestHandler, HTTPServer
+from threading import Thread
+import json
+import os
+from pathlib import Path
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import time
+import urllib.request
+import zipfile
+from contextlib import contextmanager
+
+ROOT = Path(__file__).resolve().parents[1]
+IMAGE = "skyfay/dbackup:v5.1.0"
+http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
+
+
+def docker(*args, env=None):
+    return subprocess.check_output(["docker", *args], env=env, text=True).strip()
+
+
+@contextmanager
+def lab():
+    nonce = secrets.token_hex(16)
+    proc = None
+    cid = None
+    try:
+        env = dict(
+            os.environ,
+            ENCRYPTION_KEY=secrets.token_hex(32),
+            BETTER_AUTH_SECRET=secrets.token_urlsafe(36),
+        )
+        cid = docker(
+            "run",
+            "--rm",
+            "-d",
+            "--network",
+            "none",
+            "-e",
+            "ENCRYPTION_KEY",
+            "-e",
+            "BETTER_AUTH_SECRET",
+            "-e",
+            "TRUSTED_PROXIES=none",
+            "-e",
+            "BETTER_AUTH_URL=http://127.0.0.1:3000",
+            "-e",
+            "DISABLE_HTTPS=true",
+            "-e",
+            "DBACKUP_DISCOVERY=" + nonce,
+            "-e",
+            f"DATABASE_URL=file:/data/db/lab-{nonce}.db",
+            IMAGE,
+            env=env,
+        )
+        for file in ("test/seed.cjs", "test/relay.cjs", "discovery/probe.cjs"):
+            docker("cp", str(ROOT / file), cid + ":/tmp/")
+        proc = subprocess.Popen(
+            ["docker", "exec", "-i", cid, "node", "/tmp/relay.cjs"],
+            stdin=subprocess.PIPE,
+            stdout=subprocess.PIPE,
+            text=True,
+        )
+        assert proc.stdout.readline().strip() == "ready"
+        key = docker("exec", cid, "node", "/tmp/seed.cjs", nonce)
+        assert key.startswith("dbackup_")
+
+        class Relay(BaseHTTPRequestHandler):
+            def log_message(self, *_):
+                pass
+
+            def forward(self):
+                auth = self.headers.get("Authorization")
+                if auth != "Bearer " + key or not self.path.startswith("/api/"):
+                    self.send_error(403)
+                    return
+                body = self.rfile.read(
+                    int(self.headers.get("Content-Length", 0))
+                ).decode()
+                msg = dict(
+                    authorization=auth, path=self.path, method=self.command, body=body
+                )
+                print(json.dumps(msg), file=proc.stdin, flush=True)
+                status, raw = json.loads(proc.stdout.readline())
+                if status >= 400:
+                    print(self.command, self.path, status, flush=True)
+                self.send_response(status)
+                self.send_header("Content-Type", "application/json")
+                self.end_headers()
+                self.wfile.write(raw.encode())
+
+            do_GET = do_POST = do_PUT = do_PATCH = do_DELETE = forward
+
+        class LabServer(HTTPServer):
+            request_queue_size = 64
+
+        with LabServer(("127.0.0.1", 0), Relay) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                yield f"http://127.0.0.1:{server.server_port}/api", key
+            finally:
+                server.shutdown()
+    finally:
+        if cid:
+            docker("rm", "-fv", cid)
+        if proc:
+            proc.wait(timeout=10)
+
+
+def run(cli, folder, endpoint, key, schema_only):
+    host = "registry.opentofu.org" if cli == "tofu" else "registry.terraform.io"
+    platform = subprocess.check_output(
+        ["go", "env", "GOOS", "GOARCH"], text=True
+    ).split()
+    mirror = folder / "mirror"
+    package = mirror / host / "local/dbackup/0.1.0" / "_".join(platform)
+    package.mkdir(parents=True)
+    subprocess.run(
+        ["go", "build", "-o", str(package / "terraform-provider-dbackup_v0.1.0"), "."],
+        cwd=ROOT,
+        check=True,
+    )
+    config = folder / "cli.tfrc"
+    config.write_text(
+        'provider_installation {\n filesystem_mirror { path = "'
+        + str(mirror)
+        + '" }\n}\n'
+    )
+    shutil.copy(ROOT / "test/main.tf", folder)
+    secret = secrets.token_hex(20)
+    protected = [key, secret]
+    env = {
+        k: v
+        for k, v in os.environ.items()
+        if not k.startswith(("TF_", "TOFU_", "DBACKUP_"))
+    }
+    env.update(
+        TF_CLI_CONFIG_FILE=str(config),
+        TF_IN_AUTOMATION="1",
+        CHECKPOINT_DISABLE="1",
+        TF_CLI_ARGS_plan="-parallelism=3",
+        TF_CLI_ARGS_apply="-parallelism=3",
+        TF_CLI_ARGS_destroy="-parallelism=3",
+        TF_VAR_secret=secret,
+        DBACKUP_ENDPOINT=endpoint,
+        DBACKUP_API_KEY=key,
+    )
+
+    def cmd(*args, code=0):
+        print(cli, *args[:2], flush=True)
+        result = subprocess.run(
+            [cli, *args],
+            cwd=folder,
+            env=env,
+            capture_output=True,
+            text=True,
+            timeout=140,
+        )
+        output = result.stdout + result.stderr
+        if any(value in output for value in protected):
+            raise RuntimeError("Sensitive value in CLI output")
+        if result.returncode != code:
+            raise RuntimeError(output[-3500:])
+        return result.stdout
+
+    cmd("init", "-input=false")
+    cmd("validate", "-no-color")
+    schema = json.loads(cmd("providers", "schema", "-json"))["provider_schemas"]
+    provider = next(v for k, v in schema.items() if k.endswith("/local/dbackup"))
+    assert (
+        len(provider["resource_schemas"]) == 10
+        and len(provider["data_source_schemas"]) == 16
+    )
+    if schema_only:
+        return
+
+    def state():
+        raw = (folder / "terraform.tfstate").read_text()
+        assert all(value not in raw for value in protected)
+        return {
+            r["type"]: r["instances"][0]["attributes"]
+            for r in json.loads(raw)["resources"]
+            if r["mode"] == "managed"
+        }
+
+    def plan(code=0):
+        cmd("plan", "-detailed-exitcode", "-no-color", "-input=false", code=code)
+
+    started = time.monotonic()
+    cmd("plan", "-out=plan.bin", "-no-color", "-input=false")
+    with zipfile.ZipFile(folder / "plan.bin") as archive:
+        for name in archive.namelist():
+            assert secret.encode() not in archive.read(
+                name
+            ) and key.encode() not in archive.read(name)
+    cmd("apply", "-no-color", "plan.bin")
+    initial = state()
+    assert len(initial) == 10
+    plan()
+    job = initial["dbackup_job"]["id"]
+    cmd("state", "rm", "dbackup_job.backup")
+    if cli == "terraform":
+        block = folder / "import.tf"
+        block.write_text(
+            'import {\n  to = dbackup_job.backup\n  identity = { id = "'
+            + job
+            + '" }\n}\n'
+        )
+        cmd("apply", "-no-color", "-auto-approve")
+        block.unlink()
+    else:
+        cmd("import", "-no-color", "dbackup_job.backup", job)
+    plan()
+    env["TF_VAR_revision"] = "2"
+    secret = secrets.token_hex(20)
+    protected.append(secret)
+    env["TF_VAR_secret"] = secret
+    cmd("apply", "-no-color", "-auto-approve")
+    assert state()["dbackup_job"]["id"] == job
+    plan()
+    # Give the instance a fresh minute of API quota before drift and destroy.
+    time.sleep(max(0, 62 - (time.monotonic() - started)))
+    req = urllib.request.Request(
+        endpoint + "/jobs/" + job,
+        method="PUT",
+        data=b'{"schedule":"30 4 * * *"}',
+        headers={"Authorization": "Bearer " + key, "Content-Type": "application/json"},
+    )
+    with http.open(req) as r:
+        assert r.status == 200
+    plan(2)
+    cmd("apply", "-no-color", "-auto-approve")
+    plan()
+    # Exercise by-ID reads against created fixtures without retaining them in state.
+    refs = folder / "lookups.tf"
+    refs.write_text(
+        "".join(
+            f'data "{kind}" "by_id" {{ id = "{attrs["id"]}" }}\n'
+            for kind, attrs in initial.items()
+            if kind
+            not in {
+                "dbackup_connection_share",
+                "dbackup_tenant_member",
+                "dbackup_database_assignment_rule",
+            }
+        )
+    )
+    with refs.open("a") as out:
+        for kind, name in {
+            "notification_template": "Lab failures",
+            "schedule_preset": "Lab daily",
+            "exclude_pattern_preset": "Lab excludes",
+            "api_key": "broad",
+        }.items():
+            print(f'data "dbackup_{kind}" "by_name" {{ name = "{name}" }}', file=out)
+    plan()
+    refs.unlink()
+    cmd("destroy", "-no-color", "-auto-approve")
+    assert not state()
+
+
+if __name__ == "__main__":
+    cli = sys.argv[1]
+    assert cli in ("tofu", "terraform")
+    with tempfile.TemporaryDirectory(prefix="dbackup-acc-") as work:
+        if "--schema" in sys.argv:
+            run(cli, Path(work), "http://localhost:3000/api", "fake-key", True)
+        else:
+            with lab() as (endpoint, key):
+                run(cli, Path(work), endpoint, key, False)

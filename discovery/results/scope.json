@@ -1,0 +1,620 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2026-12-31T23:13:31.439Z",
+  "suite": "scope",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ],
+    "jobs": [
+      "jobs:read",
+      "jobs:write"
+    ]
+  },
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/templates",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/vault/keys",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/api-keys",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/audit",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/audit/timeline?start=2026-12-01&end=2026-12-31",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/system/timezone",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs/schedules",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs/timeline",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/settings/system-tasks",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/settings/database/download",
+      "status": 403,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/system/filesystem",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/tenants",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/templates",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/vault/keys",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/api-keys",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/audit",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/audit/timeline?start=2026-12-01&end=2026-12-31",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/system/timezone",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs/schedules",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs/timeline",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/settings/system-tasks",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/settings/database/download",
+      "status": 403,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/system/filesystem",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/tenants",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/templates",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/vault/keys",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/api-keys",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/audit",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/audit/timeline?start=2026-12-01&end=2026-12-31",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/system/timezone",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs/schedules",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs/timeline",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/settings/system-tasks",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/settings/database/download",
+      "status": 403,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/system/filesystem",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/settings/system-tasks",
+      "variant": "system.check_for_updates",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/settings/system-tasks",
+      "variant": "system.config_backup",
+      "status": 403,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "local-filesystem restricted",
+      "status": 400,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "sqlite restricted",
+      "status": 400,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "docker-volume restricted",
+      "status": 400,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "mysql restricted",
+      "status": 400,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "orders",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "primary",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "secondary",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/templates",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "POST",
+      "path": "/jobs",
+      "variant": "denied control",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "jobs",
+      "method": "POST",
+      "path": "/jobs",
+      "variant": "minimal",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "PUT",
+      "path": "/jobs/2354a5cc-00d3-417f-8fe9-e72b6794ef96",
+      "variant": "schedule only",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted",
+      "checks": {
+        "scheduleChanged": true,
+        "stillPaused": true,
+        "sameSource": true,
+        "selection": true,
+        "ordered": true,
+        "linkedPolicy": true
+      },
+      "jobFields": [
+        "id",
+        "name",
+        "tenantId",
+        "schedule",
+        "enabled",
+        "sourceId",
+        "databases",
+        "encryptionProfileId",
+        "compression",
+        "pgCompression",
+        "notificationEvents",
+        "namingTemplateId",
+        "schedulePresetId",
+        "skipVerification",
+        "backupMode",
+        "fullEveryDays",
+        "verifyByHash",
+        "createdAt",
+        "source",
+        "destinations",
+        "sources",
+        "notifications",
+        "notificationTemplates",
+        "encryptionProfile",
+        "schedulePreset",
+        "namingTemplate",
+        "overview"
+      ],
+      "destinationFields": [
+        "configId",
+        "priority",
+        "retention",
+        "retentionPolicyId",
+        "retentionPolicy",
+        "config"
+      ]
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs/list?id=2354a5cc-00d3-417f-8fe9-e72b6794ef96",
+      "status": 200,
+      "result": "accepted",
+      "matched": true
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs/2354a5cc-00d3-417f-8fe9-e72b6794ef96/runs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "POST",
+      "path": "/jobs/2354a5cc-00d3-417f-8fe9-e72b6794ef96/clone",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "DELETE",
+      "path": "/jobs/2354a5cc-00d3-417f-8fe9-e72b6794ef96",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    }
+  ]
+}

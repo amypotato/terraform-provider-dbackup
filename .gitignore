@@ -1,0 +1,12 @@
+.local-mirror/
+.terraform/
+.terraform.lock.hcl
+*.tfstate
+*.tfstate.*
+*.tfplan
+*.tfvars
+*.tfvars.json
+crash*.log
+.env
+__pycache__/
+/terraform-provider-dbackup

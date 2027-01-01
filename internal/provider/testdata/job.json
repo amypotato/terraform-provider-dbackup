@@ -1,0 +1,29 @@
+[
+  {
+    "id": "job",
+    "name": "nightly",
+    "sourceId": "pg",
+    "schedule": "15 1 * * *",
+    "schedulePresetId": "daily",
+    "enabled": false,
+    "databases": "[\"orders\"]",
+    "encryptionProfileId": "vault",
+    "namingTemplateId": "naming",
+    "compression": "NONE",
+    "pgCompression": "ZSTD:3",
+    "backupMode": "INCREMENTAL",
+    "fullEveryDays": 10,
+    "verifyByHash": true,
+    "skipVerification": false,
+    "notificationEvents": "FAILED",
+    "notifications": [],
+    "notificationTemplates": [{"templateId": "alerts"}],
+    "destinations": [
+      {"configId": "first", "retentionPolicyId": "keep", "priority": 0},
+      {"configId": "second", "retention": "{}", "priority": 1}
+    ],
+    "sources": [
+      {"configId": "sftp", "path": "exports", "excludePatterns": ["*.tmp"], "excludePatternPresetIds": ["logs"], "stopContainers": false}
+    ]
+  }
+]

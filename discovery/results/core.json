@@ -1,0 +1,945 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2026-12-31T23:13:38.830Z",
+  "suite": "core",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ]
+  },
+  "inventory": [
+    "/api/adapters",
+    "/api/adapters/[id]",
+    "/api/adapters/[id]/browse",
+    "/api/adapters/[id]/clone",
+    "/api/adapters/[id]/database-assignments",
+    "/api/adapters/[id]/database-assignments/rules",
+    "/api/adapters/[id]/database-assignments/rules/[ruleId]",
+    "/api/adapters/[id]/databases",
+    "/api/adapters/[id]/details",
+    "/api/adapters/[id]/health-history",
+    "/api/adapters/[id]/share",
+    "/api/adapters/[id]/ssh-host-key",
+    "/api/adapters/[id]/version-history",
+    "/api/adapters/[id]/volumes",
+    "/api/adapters/[id]/volumes/sizes",
+    "/api/adapters/access-check",
+    "/api/adapters/browse-location",
+    "/api/adapters/bulk",
+    "/api/adapters/check-snapshot",
+    "/api/adapters/database-stats",
+    "/api/adapters/database-table-data",
+    "/api/adapters/database-tables",
+    "/api/adapters/dropbox/auth",
+    "/api/adapters/dropbox/callback",
+    "/api/adapters/dropbox/validate-token",
+    "/api/adapters/google-drive/auth",
+    "/api/adapters/google-drive/callback",
+    "/api/adapters/google-drive/validate-token",
+    "/api/adapters/onedrive/auth",
+    "/api/adapters/onedrive/callback",
+    "/api/adapters/onedrive/validate-token",
+    "/api/adapters/test-connection",
+    "/api/adapters/test-ssh",
+    "/api/api-keys",
+    "/api/api-keys/[id]",
+    "/api/audit",
+    "/api/audit/[id]",
+    "/api/audit/export",
+    "/api/audit/timeline",
+    "/api/auth/[...all]",
+    "/api/auth/error/error",
+    "/api/auth/sso-link-callback",
+    "/api/avatar/[userId]",
+    "/api/credentials",
+    "/api/credentials/[id]",
+    "/api/credentials/[id]/reveal",
+    "/api/credentials/[id]/usage",
+    "/api/credentials/bulk",
+    "/api/dashboard/calendar",
+    "/api/dashboard/stats",
+    "/api/databases",
+    "/api/databases/list",
+    "/api/databases/read",
+    "/api/databases/runs",
+    "/api/databases/servers",
+    "/api/databases/servers/[id]",
+    "/api/databases/servers/[id]/versions",
+    "/api/executions/[id]",
+    "/api/executions/[id]/cancel",
+    "/api/groups",
+    "/api/groups/[id]",
+    "/api/health",
+    "/api/history",
+    "/api/history/[id]",
+    "/api/history/attention",
+    "/api/history/runs",
+    "/api/history/runs/[id]",
+    "/api/jobs",
+    "/api/jobs/[id]",
+    "/api/jobs/[id]/clone",
+    "/api/jobs/[id]/run",
+    "/api/jobs/[id]/runs",
+    "/api/jobs/bulk",
+    "/api/jobs/list",
+    "/api/jobs/schedules",
+    "/api/jobs/timeline",
+    "/api/login-image",
+    "/api/login/provider",
+    "/api/notification-logs",
+    "/api/notification-logs/[id]",
+    "/api/platform/groups",
+    "/api/platform/platform-groups",
+    "/api/platform/users",
+    "/api/search",
+    "/api/settings/config-backup/restore",
+    "/api/settings/config-backup/restore/apply",
+    "/api/settings/config-backup/restore/destination",
+    "/api/settings/database/download",
+    "/api/settings/login-image",
+    "/api/settings/system-tasks",
+    "/api/setup/restore",
+    "/api/setup/restore/apply",
+    "/api/shared/download",
+    "/api/sso-providers",
+    "/api/storage/[id]/analyze",
+    "/api/storage/[id]/browse-archive",
+    "/api/storage/[id]/check-path",
+    "/api/storage/[id]/download",
+    "/api/storage/[id]/download-url",
+    "/api/storage/[id]/files",
+    "/api/storage/[id]/files/bulk",
+    "/api/storage/[id]/history",
+    "/api/storage/[id]/restore",
+    "/api/storage/[id]/restore-files",
+    "/api/storage/[id]/verify",
+    "/api/storage/[id]/verify-async",
+    "/api/storage/explorer",
+    "/api/storage/explorer/backup",
+    "/api/storage/explorer/execution",
+    "/api/storage/explorer/plan",
+    "/api/storage/explorer/refresh",
+    "/api/storage/explorer/runs",
+    "/api/storage/public-download",
+    "/api/storage/verify-copies",
+    "/api/system/filesystem",
+    "/api/system/filesystem/dropbox",
+    "/api/system/filesystem/google-drive",
+    "/api/system/filesystem/onedrive",
+    "/api/system/filesystem/remote",
+    "/api/system/timezone",
+    "/api/templates",
+    "/api/tenants",
+    "/api/tenants/[id]",
+    "/api/tenants/[id]/invitations",
+    "/api/tenants/[id]/invitations/[invitationId]",
+    "/api/tenants/[id]/logo",
+    "/api/tenants/[id]/members",
+    "/api/tenants/[id]/members/[userId]",
+    "/api/user/avatar",
+    "/api/user/preferences",
+    "/api/users",
+    "/api/users/[id]",
+    "/api/users/platform-people",
+    "/api/vault/credentials",
+    "/api/vault/keys",
+    "/api/vault/recovery-kit"
+  ],
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/users",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/groups",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/users/platform-people",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/platform/users",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/platform/groups",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/platform/platform-groups",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs/list",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/credentials",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/vault/credentials",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/tenants",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/tenants/default/members",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/tenants/default/invitations",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/sso-providers",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/settings/system-tasks",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/search?q=lab",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/history",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/history/runs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/history/attention",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/notification-logs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/dashboard/stats",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/dashboard/calendar",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/databases",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/databases/list",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/databases/servers",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/storage/explorer",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/storage/explorer/runs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/users",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/groups",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/users/platform-people",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/platform/users",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/platform/groups",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/platform/platform-groups",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs/list",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/credentials",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/vault/credentials",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/default/members",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/default/invitations",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/sso-providers",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/settings/system-tasks",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/search?q=lab",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/history",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/history/runs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/history/attention",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/notification-logs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/dashboard/stats",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/dashboard/calendar",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/databases",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/databases/list",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/databases/servers",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/storage/explorer",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/storage/explorer/runs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "POST",
+      "path": "/tenants",
+      "variant": "reader control",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/tenants",
+      "variant": "tenant",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe/members",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe/invitations",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PATCH",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe",
+      "variant": "tenant",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/cmyc6k2lm0000p801kb2o57fe",
+      "variant": "tenant",
+      "status": 404,
+      "result": "missing or out of scope"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/credentials",
+      "variant": "password profile",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m",
+      "variant": "password profile",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m/usage",
+      "variant": "password profile",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m",
+      "variant": "password profile",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m",
+      "variant": "password profile",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m",
+      "variant": "password profile",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/credentials/cmyc6k2s9000bp801h89cth6m",
+      "variant": "password profile",
+      "status": 404,
+      "result": "missing or out of scope"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "mysql",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/adapters/e8f5b7c5-6093-4837-92c0-fc8ed3219779",
+      "variant": "mysql",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "variant": "mysql",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "S3",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/adapters/d49634e7-b99b-4a0f-a595-742df2f74d62",
+      "variant": "S3",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "variant": "S3",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/jobs",
+      "variant": "paused database job",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/jobs/fc32d529-e897-4dad-9d15-9451cc242494",
+      "variant": "paused database job",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "paused database job",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/jobs/fc32d529-e897-4dad-9d15-9451cc242494",
+      "variant": "paused database job",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "paused database job",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/adapters/d49634e7-b99b-4a0f-a595-742df2f74d62",
+      "variant": "S3",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=storage",
+      "variant": "S3",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/adapters/e8f5b7c5-6093-4837-92c0-fc8ed3219779",
+      "variant": "mysql",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=database",
+      "variant": "mysql",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "webhook",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/adapters/a00f5cfd-cf4b-4029-b29c-60d2f1df5879",
+      "variant": "webhook",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "webhook",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/adapters/a00f5cfd-cf4b-4029-b29c-60d2f1df5879",
+      "variant": "webhook",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "webhook",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "local filesystem",
+      "status": 400,
+      "result": "forbidden",
+      "reason": "platform admin required"
+    }
+  ]
+}

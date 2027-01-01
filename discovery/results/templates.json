@@ -1,0 +1,235 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2027-01-01T00:03:30.336Z",
+  "suite": "templates",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ],
+    "jobs": [
+      "jobs:read",
+      "jobs:write"
+    ],
+    "channels": [
+      "notifications:read",
+      "notifications:write"
+    ],
+    "templates": [
+      "templates:read",
+      "templates:write"
+    ]
+  },
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "Direct",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "From template",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/templates",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "templates",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "templates",
+      "method": "GET",
+      "path": "/templates",
+      "status": 200,
+      "result": "accepted",
+      "counts": {
+        "retention": 3,
+        "naming": 1,
+        "schedules": 5,
+        "notifications": 1,
+        "excludes": 1,
+        "channels": 2
+      },
+      "checks": {
+        "templateChannel": true,
+        "channelSummary": true
+      }
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "Folder",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "Bucket",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "POST",
+      "path": "/jobs",
+      "variant": "Folder job",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "created",
+      "status": 200,
+      "result": "accepted",
+      "checks": {
+        "paused": true,
+        "schedule": true,
+        "naming": true,
+        "retention": true,
+        "exclude": true,
+        "channel": true,
+        "template": true,
+        "events": true
+      }
+    },
+    {
+      "profile": "jobs",
+      "method": "PUT",
+      "path": "/jobs/c9261914-79b4-4745-94e1-e3786cd67dba",
+      "variant": "rename only",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "after rename",
+      "status": 200,
+      "result": "accepted",
+      "checks": {
+        "paused": true,
+        "schedule": true,
+        "naming": true,
+        "retention": true,
+        "exclude": true,
+        "channel": true,
+        "template": true,
+        "events": true
+      }
+    },
+    {
+      "profile": "jobs",
+      "method": "PUT",
+      "path": "/jobs/c9261914-79b4-4745-94e1-e3786cd67dba",
+      "variant": "clear both",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "after clearing",
+      "status": 200,
+      "result": "accepted",
+      "checks": {
+        "paused": true,
+        "schedule": true,
+        "naming": true,
+        "retention": true,
+        "exclude": true,
+        "channel": true,
+        "template": true,
+        "events": true
+      }
+    }
+  ]
+}

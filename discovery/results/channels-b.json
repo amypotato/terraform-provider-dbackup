@@ -1,0 +1,302 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2027-01-01T00:03:42.842Z",
+  "suite": "channels-b",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ],
+    "jobs": [
+      "jobs:read",
+      "jobs:write"
+    ],
+    "channels": [
+      "notifications:read",
+      "notifications:write"
+    ],
+    "templates": [
+      "templates:read",
+      "templates:write"
+    ]
+  },
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "ntfy",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/b6937fd7-ba21-47f6-99b4-8103839aec44",
+      "variant": "ntfy",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "ntfy",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/b6937fd7-ba21-47f6-99b4-8103839aec44",
+      "variant": "ntfy",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "ntfy",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "pushover",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/a11e8eba-4f08-411a-b1a7-9bc891a14078",
+      "variant": "pushover",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "pushover",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/a11e8eba-4f08-411a-b1a7-9bc891a14078",
+      "variant": "pushover",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "pushover",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "telegram",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/c2f8257e-46db-4cc3-b087-6c609db4706a",
+      "variant": "telegram",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "telegram",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/c2f8257e-46db-4cc3-b087-6c609db4706a",
+      "variant": "telegram",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "telegram",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "twilio-sms",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/0801b788-5745-4af2-bee5-dcd7a0b4d178",
+      "variant": "twilio-sms",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "twilio-sms",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/0801b788-5745-4af2-bee5-dcd7a0b4d178",
+      "variant": "twilio-sms",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "twilio-sms",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "email",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/fec99d98-1c49-4180-8da5-91bd0db12538",
+      "variant": "email",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "email",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/fec99d98-1c49-4180-8da5-91bd0db12538",
+      "variant": "email",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "email",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    }
+  ]
+}

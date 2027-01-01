@@ -1,0 +1,302 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2027-01-01T00:03:36.978Z",
+  "suite": "channels-a",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ],
+    "jobs": [
+      "jobs:read",
+      "jobs:write"
+    ],
+    "channels": [
+      "notifications:read",
+      "notifications:write"
+    ],
+    "templates": [
+      "templates:read",
+      "templates:write"
+    ]
+  },
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "discord",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/a33bfc25-c2ec-4dcb-8e2e-22137dec274d",
+      "variant": "discord",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "discord",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/a33bfc25-c2ec-4dcb-8e2e-22137dec274d",
+      "variant": "discord",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "discord",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "slack",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/f16016de-978c-498a-8d2a-692689a1f297",
+      "variant": "slack",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "slack",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/f16016de-978c-498a-8d2a-692689a1f297",
+      "variant": "slack",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "slack",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "teams",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/9ff5574e-8439-4ca4-b28a-16bf408a3f46",
+      "variant": "teams",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "teams",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/9ff5574e-8439-4ca4-b28a-16bf408a3f46",
+      "variant": "teams",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "teams",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "generic-webhook",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/9cf14107-ae76-40ab-989b-3769f0323cb0",
+      "variant": "generic-webhook",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "generic-webhook",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/9cf14107-ae76-40ab-989b-3769f0323cb0",
+      "variant": "generic-webhook",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "generic-webhook",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    },
+    {
+      "profile": "channels",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "gotify",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "PUT",
+      "path": "/adapters/7261fa8b-7024-436e-b200-70df4d9c3c0d",
+      "variant": "gotify",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "gotify",
+      "status": 200,
+      "result": "accepted",
+      "renameObserved": true
+    },
+    {
+      "profile": "channels",
+      "method": "DELETE",
+      "path": "/adapters/7261fa8b-7024-436e-b200-70df4d9c3c0d",
+      "variant": "gotify",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "channels",
+      "method": "GET",
+      "path": "/adapters?type=notification",
+      "variant": "gotify",
+      "status": 200,
+      "result": "accepted",
+      "stillListed": false
+    }
+  ]
+}

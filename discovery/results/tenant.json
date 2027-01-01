@@ -1,0 +1,285 @@
+{
+  "image": "skyfay/dbackup:v5.1.0",
+  "digest": "sha256:eb3e9e3814b06de78e38767e4fe7180c8662bd4c57c28c2056b99f856ccc1634",
+  "at": "2026-12-31T23:13:24.841Z",
+  "suite": "tenant",
+  "profiles": {
+    "reader": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read"
+    ],
+    "broad": [
+      "jobs:read",
+      "sources:view",
+      "destinations:read",
+      "notifications:read",
+      "credentials:read",
+      "vault:read",
+      "templates:read",
+      "dashboard:read",
+      "history:read",
+      "storage:read",
+      "sources:read",
+      "sources:write",
+      "destinations:write",
+      "jobs:write",
+      "notifications:write",
+      "credentials:write",
+      "credentials:delete",
+      "platform-tenants:read",
+      "platform-tenants:write",
+      "platform-accounts:read",
+      "settings:read",
+      "users:read",
+      "groups:read",
+      "settings:write",
+      "api-keys:read",
+      "audit:read",
+      "platform-sharing:read",
+      "platform-sharing:write"
+    ],
+    "jobs": [
+      "jobs:read",
+      "jobs:write"
+    ]
+  },
+  "observations": [
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/health",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "anonymous",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 401,
+      "result": "unauthenticated"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/jobs",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/tenants",
+      "variant": "Customer",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/tenants/default/invitations",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/default/invitations",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/tenants/default/invitations/cmyc6js0p000cqq01jzhomwxi",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/tenants/default/members",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PATCH",
+      "path": "/tenants/default/members/16e73806-e6bf-4b5b-951b-dfa593bfabb9",
+      "variant": "reduce operator permissions",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "after group change",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/tenants/default/members/16e73806-e6bf-4b5b-951b-dfa593bfabb9",
+      "variant": "remove operator membership",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "after losing membership",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/tenants/default/members",
+      "variant": "restore operator membership",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "jobs",
+      "method": "GET",
+      "path": "/jobs",
+      "variant": "after regaining membership",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/users/16e73806-e6bf-4b5b-951b-dfa593bfabb9",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/groups/a76a39da-cafd-492a-b8de-d0fd273e8fe4",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "lab-notify",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/details",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "reader",
+      "method": "GET",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/share",
+      "status": 403,
+      "result": "forbidden"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/share",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/share",
+      "variant": "share",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/share",
+      "status": 200,
+      "result": "accepted",
+      "customerReferenced": true
+    },
+    {
+      "profile": "broad",
+      "method": "PUT",
+      "path": "/adapters/e7f6c054-0bbc-47e7-a276-280597a8c1d1/share",
+      "variant": "unshare",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters",
+      "variant": "lab-db",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "POST",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/database-assignments/rules",
+      "status": 201,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "DELETE",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/database-assignments/rules/cmyc6jsgu000eqq01zwywfs3w",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/details",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/health-history",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/version-history",
+      "status": 200,
+      "result": "accepted"
+    },
+    {
+      "profile": "broad",
+      "method": "GET",
+      "path": "/adapters/73b22429-288d-4d78-bf41-6d27db61b215/database-assignments/rules",
+      "status": 200,
+      "result": "accepted"
+    }
+  ]
+}

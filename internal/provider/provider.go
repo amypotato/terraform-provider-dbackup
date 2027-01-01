@@ -1,0 +1,67 @@
+package provider
+
+import (
+	"context"
+	"os"
+
+	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/provider"
+	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
+	"github.com/hashicorp/terraform-plugin-framework/resource"
+	"github.com/hashicorp/terraform-plugin-framework/types"
+
+	"terraform-provider-dbackup/internal/client"
+)
+
+type dbackup struct{ version string }
+
+func New(version string) func() provider.Provider {
+	return func() provider.Provider { return &dbackup{version} }
+}
+
+func (p *dbackup) Metadata(_ context.Context, _ provider.MetadataRequest, r *provider.MetadataResponse) {
+	r.TypeName = "dbackup"
+	r.Version = p.version
+}
+
+func (p *dbackup) Schema(_ context.Context, _ provider.SchemaRequest, r *provider.SchemaResponse) {
+	r.Schema = schema.Schema{Description: "Manage a DBackup instance with a tenant-scoped API key.", Attributes: map[string]schema.Attribute{
+		"endpoint": schema.StringAttribute{Optional: true, Description: "HTTPS base URL ending in /api. Defaults to DBACKUP_ENDPOINT."},
+		"api_key":  schema.StringAttribute{Optional: true, Sensitive: true, Description: "Bearer credential. Defaults to DBACKUP_API_KEY."},
+	}}
+}
+
+func (p *dbackup) Configure(ctx context.Context, q provider.ConfigureRequest, r *provider.ConfigureResponse) {
+	var cfg struct {
+		Endpoint types.String `tfsdk:"endpoint"`
+		Key      types.String `tfsdk:"api_key"`
+	}
+	r.Diagnostics.Append(q.Config.Get(ctx, &cfg)...)
+	if r.Diagnostics.HasError() {
+		return
+	}
+	if cfg.Key.IsUnknown() || cfg.Endpoint.IsUnknown() {
+		r.Diagnostics.AddError("Unknown DBackup configuration", "The endpoint and API key must be known before configuring the provider.")
+		return
+	}
+	endpoint, key := cfg.Endpoint.ValueString(), cfg.Key.ValueString()
+	if cfg.Endpoint.IsNull() {
+		endpoint = os.Getenv("DBACKUP_ENDPOINT")
+	}
+	if cfg.Key.IsNull() {
+		key = os.Getenv("DBACKUP_API_KEY")
+	}
+	c, err := client.New(endpoint, key, p.version)
+	if err != nil {
+		r.Diagnostics.AddError("Invalid DBackup configuration", err.Error())
+		return
+	}
+	r.ResourceData = c
+	r.DataSourceData = c
+}
+
+func (p *dbackup) Resources(context.Context) []func() resource.Resource {
+	return []func() resource.Resource{job, adapter("source", "database", ""), adapter("destination", "storage", "DESTINATION"), adapter("directory_source", "storage", "SOURCE"), adapter("notification_channel", "notification", ""), credential, tenant, member, rule, share}
+}
+
+func (p *dbackup) DataSources(context.Context) []func() datasource.DataSource { return lookups() }
