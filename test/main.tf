@@ -55,11 +55,24 @@ data "dbackup_naming_template" "standard" {
 data "dbackup_encryption_profile" "existing" {
   name = "Lab vault"
 }
+variable "test_destinations" {
+  type = list(object({
+    adapter_id          = string
+    retention_policy_id = string
+  }))
+  default = null
+}
+
+variable "resume_schedule" {
+  type    = string
+  default = null
+}
+
 resource "dbackup_job" "backup" {
   encryption_profile_id = data.dbackup_encryption_profile.existing.id
   name                  = "Acceptance backup"
-  schedule              = var.revision == 1 ? "0 2 * * *" : "15 3 * * *"
-  enabled               = false
+  schedule              = var.resume_schedule != null ? var.resume_schedule : (var.revision == 1 ? "0 2 * * *" : "15 3 * * *")
+  enabled               = var.resume_schedule != null
   source_id             = dbackup_source.db.id
   backup_mode           = "INCREMENTAL"
   full_every_days       = var.revision == 1 ? 14 : 10
@@ -70,7 +83,7 @@ resource "dbackup_job" "backup" {
     path             = "exports"
     exclude_patterns = ["*.tmp"]
   }]
-  destinations = [{
+  destinations = var.test_destinations != null ? var.test_destinations : [{
     adapter_id          = dbackup_destination.storage.id
     retention_policy_id = data.dbackup_retention_policy.keep.id
   }]
