@@ -112,6 +112,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 | `make lint` | Run golangci-lint v2 and the pinned actionlint workflow checker |
 | `make vulncheck` | Check provider and test code against the Go vulnerability database |
 | `make snapshot` | Build and check unsigned GoReleaser archives and per-platform SPDX inventories in `dist/` using Syft |
+| `make smoke` | Install the native snapshot ZIP with both CLIs and test a paused job against a loopback API |
 | `make generate` | Regenerate the full REST client using pinned oapi-codegen and the vendored YAML |
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
 | `make docs` | Validate HCL examples and generate [provider documentation](docs/index.md) from the schema using Terraform and Python 3.9+ |

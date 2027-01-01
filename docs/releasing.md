@@ -37,7 +37,9 @@ Back up the primary key and revocation material offline. Register the **public**
 | Variable `GPG_FINGERPRINT` | Full primary fingerprint without spaces |
 | Variable `GPG_SUBKEY_FINGERPRINT` | Full signing subkey fingerprint without spaces |
 
-GoReleaser builds the archives without signing credentials. The workflow checks the tag, commit, file inventory and checksums before signing. Only the signing step receives the subkey and passphrase. It rejects a private primary key or extra private subkeys, checks both fingerprints against the signature and removes the temporary keyring on exit. A compromised signing step could still use the signing subkey. Keep the primary key offline even for emergency releases.
+GoReleaser builds the archives without signing credentials. CI uploads the ZIPs, SPDX inventories, checksum list and build metadata as one immutable artifact. All [six native package jobs](compatibility.md#build-and-package-coverage) and the tag publishing job download the same artifact ID from that run. Publication waits for every CI job. The signing runner verifies the tag, commit, file inventory and checksums against the tagged checkout without rebuilding. If the artifact expires after seven days, rerun the full workflow before publishing.
+
+Only the signing step receives the subkey and passphrase. It rejects a private primary key or extra private subkeys, checks both fingerprints against the signature and removes the temporary keyring on exit. A compromised signing step could still use the signing subkey. Keep the primary key offline even for emergency releases.
 
 ### Build provenance
 
@@ -63,6 +65,7 @@ make vulncheck
 make test
 make acceptance
 make snapshot
+make smoke
 bash test/signing.sh dist/*_SHA256SUMS
 ```
 
