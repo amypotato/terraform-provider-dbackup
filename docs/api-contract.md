@@ -47,3 +47,9 @@ Partial writes use generated methods that accept a request body. This preserves 
 | [Write-only arguments](https://developer.hashicorp.com/terraform/plugin/framework/resources/write-only-arguments) | Read sensitive inputs only from configuration. Confirm that a public edit omits secrets, rotation sends them and the CLI leaves them out of saved plans and state. |
 | [Refresh](https://developer.hashicorp.com/terraform/plugin/framework/resources/read) and [delete](https://developer.hashicorp.com/terraform/plugin/framework/resources/delete) | Treat confirmed absence as success on delete. Check a 404 with the resource read because scope changes can hide objects. Tests cover missing, visible, forbidden and malformed responses. |
 | Shared destinations | Compare the explicit recipient set and all-tenants flag with prior state immediately before writing. A change to either invalidates the plan. The API does not expose a recipient snapshot for all-tenants policies, so the check cannot detect changes to the population of that group. |
+
+## Adapter validation
+
+The provider validates known public settings during configuration and again before writing. Unknown expressions are deferred. Ports must be in 1–65535 and HTTP endpoints must have a host and no embedded credentials. Redis and Valkey use numeric database indexes from 0 to 15. S3 settings depend on the adapter. AWS needs a bucket and region, generic S3 a bucket and endpoint, R2 a bucket and account ID, and Hetzner a bucket and path prefix.
+
+The [validation rules](../internal/provider/settings.go) also cover SSH authentication modes, storage options, notification priorities, webhook methods and delivery settings. This is a subset of DBackup validation. The server still checks credentials and connectivity. Existing saved secrets need not be supplied during import.
