@@ -4,7 +4,7 @@ EXE := $(shell go env GOEXE)
 MIRROR ?= $(CURDIR)/.local-mirror
 PACKAGE := local/dbackup/$(VERSION)/$(PLATFORM)/terraform-provider-dbackup_v$(VERSION)$(EXE)
 
-.PHONY: build install generate test acceptance test-upgrade docs lint vulncheck snapshot
+.PHONY: build install generate test acceptance test-upgrade docs lint vulncheck snapshot smoke
 build:
 	go build -o terraform-provider-dbackup$(EXE) .
 
@@ -41,3 +41,6 @@ vulncheck:
 snapshot:
 	PROVIDER_NAMESPACE=local goreleaser release --snapshot --clean
 	python3 test/packages.py
+
+smoke:
+	go test -count=1 -v ./test/smoke -args -dist=../../dist -target=$(PLATFORM)
