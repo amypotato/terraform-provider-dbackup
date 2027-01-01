@@ -1,6 +1,6 @@
 # Releasing the DBackup provider
 
-A version tag runs [the release workflow](../.github/workflows/release.yml). It checks the tag, runs the full [CI workflow](../.github/workflows/ci.yml), then uses the GitHub `release` environment to sign and publish a GitHub Release. Pull requests and branch builds have read-only permissions and receive no signing secrets.
+A version tag runs [the release workflow](../.github/workflows/release.yml). It checks the tag, runs the full [CI workflow](../.github/workflows/ci.yml), then uses the GitHub `release` environment to sign, attest and verify the packages before publishing a GitHub Release. Pull requests and branch builds receive no signing secrets.
 
 ## One-time setup
 
@@ -38,6 +38,12 @@ Back up the primary key and revocation material offline. Register the **public**
 | Variable `GPG_SUBKEY_FINGERPRINT` | Full signing subkey fingerprint without spaces |
 
 GoReleaser builds the archives without signing credentials. The workflow checks the tag, commit, file inventory and checksums before signing. Only the signing step receives the subkey and passphrase. It rejects a private primary key or extra private subkeys, checks both fingerprints against the signature and removes the temporary keyring on exit. A compromised signing step could still use the signing subkey. Keep the primary key offline even for emergency releases.
+
+### Build provenance
+
+The publish job uses GitHub OIDC and [artifact attestations](https://docs.github.com/en/actions/concepts/security/artifact-attestations). The job needs `id-token: write` and `attestations: write` to create provenance and `contents: write` to publish. No additional signing key is needed for provenance.
+
+The workflow attests each of the fifteen release assets and the six provider executables extracted from the verified archives. It [verifies each file](../scripts/verify-provenance.sh) against the bundle from that run, requiring the expected repository, release workflow, tag, commit and a GitHub-hosted runner. A missing file, failed attestation or failed verification stops publication. The executable copies stay on the runner. GitHub stores the attestation.
 
 ## Repository checks
 
@@ -86,6 +92,19 @@ After downloading the fifteen assets, verify the signature against the expected 
 ```sh
 gpg --verify terraform-provider-dbackup_0.1.0_SHA256SUMS.sig terraform-provider-dbackup_0.1.0_SHA256SUMS
 shasum -a 256 -c terraform-provider-dbackup_0.1.0_SHA256SUMS
+```
+
+Compare the primary and signing fingerprints with the expected release keys. To independently [verify provenance](https://cli.github.com/manual/gh_attestation_verify) with GitHub CLI, substitute the actual repository and the full commit SHA reviewed for the tag. Run this from the directory containing the downloaded files.
+
+```sh
+repo=OWNER/terraform-provider-dbackup
+commit=REVIEWED_COMMIT_SHA
+for asset in terraform-provider-dbackup_0.1.0_*; do
+  gh attestation verify "$asset" --repo "$repo" \
+    --signer-workflow "$repo/.github/workflows/release.yml" \
+    --source-ref refs/tags/v0.1.0 --source-digest "$commit" \
+    --deny-self-hosted-runners || exit 1
+done
 ```
 
 ## Register with OpenTofu
