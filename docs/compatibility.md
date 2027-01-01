@@ -13,7 +13,8 @@ Each CLI runs the same configuration for ten resource types and sixteen lookups.
 
 ## Build and package coverage
 
-- Go 1.26.x and 1.27.x run vet and race-enabled tests on Linux. CI generates the API client on Go 1.27.x and the reference on Terraform 1.17.3.
+- The preferred toolchain is Go 1.27.5. The module retains Go 1.26.0 as its language minimum. CI runs vet and race-enabled tests on the latest patches of both Go 1.26 and 1.27 with automatic toolchain switching disabled for these tests.
+- CI generates the API client and builds releases on the latest Go 1.27 patch. It generates the reference on Terraform 1.17.3.
 - Release snapshots package Linux, macOS and Windows binaries on AMD64 and ARM64. Archive checks cover all six targets. CI runs live acceptance on Linux AMD64 only.
 
 ## Reproducing a row

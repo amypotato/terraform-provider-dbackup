@@ -8,7 +8,7 @@ Use the [security policy](SECURITY.md) for suspected vulnerabilities. Never post
 
 ## Start locally
 
-Use Go 1.26 or newer, Make and a C compiler for race testing. Run these commands from the repository root.
+Use Go 1.27.5, Make and a C compiler for race testing. The preferred Go toolchain is recorded in [go.mod](go.mod). Run these commands from the repository root.
 
 ```sh
 make test
