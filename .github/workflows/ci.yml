@@ -109,17 +109,19 @@ jobs:
       - run: make vulncheck
 
   acceptance:
-    name: Acceptance (${{ matrix.cli }} ${{ matrix.version }})
-    runs-on: ubuntu-24.04
+    name: Acceptance (${{ matrix.cli }} ${{ matrix.version }}, ${{ matrix.runner }})
+    runs-on: ${{ matrix.runner }}
     timeout-minutes: 20
     strategy:
       fail-fast: false
       matrix:
         include:
-          - { cli: tofu, version: '1.11.0' }
-          - { cli: tofu, version: '1.13.14', current: true }
-          - { cli: terraform, version: '1.11.0' }
-          - { cli: terraform, version: '1.17.3', current: true }
+          - { cli: tofu, version: '1.11.0', runner: ubuntu-24.04 }
+          - { cli: terraform, version: '1.11.0', runner: ubuntu-24.04 }
+          - { cli: tofu, version: '1.13.14', runner: ubuntu-24.04, current: true }
+          - { cli: terraform, version: '1.17.3', runner: ubuntu-24.04, current: true }
+          - { cli: tofu, version: '1.13.14', runner: ubuntu-24.04-arm, current: true }
+          - { cli: terraform, version: '1.17.3', runner: ubuntu-24.04-arm, current: true }
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -140,7 +142,7 @@ jobs:
           terraform_version: ${{ matrix.version }}
           terraform_wrapper: false
       - name: Validate examples and check generated documentation
-        if: matrix.cli == 'terraform' && matrix.current
+        if: matrix.cli == 'terraform' && matrix.current && matrix.runner == 'ubuntu-24.04'
         run: |
           make docs
           git diff --exit-code -- docs
