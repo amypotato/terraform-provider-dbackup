@@ -38,5 +38,5 @@ vulncheck:
 	go run golang.org/x/vuln/cmd/govulncheck@v1.11.0 -test ./...
 
 snapshot:
-	PROVIDER_NAMESPACE=local goreleaser release --snapshot --clean --skip=sign
+	PROVIDER_NAMESPACE=local goreleaser release --snapshot --clean
 	python3 test/packages.py

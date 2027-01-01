@@ -52,31 +52,22 @@ jobs:
           install-only: true
       - name: Install Syft for archive SBOMs
         run: bash scripts/install-syft.sh
-      - name: Import the release key into a temporary keyring
-        env:
-          GPG_PRIVATE_KEY: ${{ secrets.GPG_PRIVATE_KEY }}
-          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+      - name: Build and verify tagged packages
         run: |
-          : "${GPG_PRIVATE_KEY:?Set the release environment signing key}"
-          : "${GPG_FINGERPRINT:?Set the signing key fingerprint}"
-          export GNUPGHOME
-          GNUPGHOME=$(mktemp -d "$RUNNER_TEMP/provider-gpg.XXXXXXXX")
-          echo "GNUPGHOME=$GNUPGHOME" >> "$GITHUB_ENV"
-          printf '%s' "$GPG_PRIVATE_KEY" | gpg --batch --import
-          gpg --batch --list-secret-keys "$GPG_FINGERPRINT"
-      - name: Sign checksums and publish release assets
-        env:
-          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
-          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          : "${GPG_PASSPHRASE:?Set the release key passphrase}"
           export PROVIDER_NAMESPACE="${GITHUB_REPOSITORY_OWNER,,}"
-          goreleaser release --clean
-      - name: Remove temporary keyring
-        if: always()
+          goreleaser release --clean --skip=publish
+          bash scripts/stage-release.sh "$GITHUB_REF_NAME" "$GITHUB_SHA"
+      - name: Sign and verify checksums with the release subkey
+        env:
+          GPG_SIGNING_SUBKEY: ${{ secrets.GPG_SIGNING_SUBKEY }}
+          GPG_PASSPHRASE: ${{ secrets.GPG_PASSPHRASE }}
+          GPG_FINGERPRINT: ${{ vars.GPG_FINGERPRINT }}
+          GPG_SUBKEY_FINGERPRINT: ${{ vars.GPG_SUBKEY_FINGERPRINT }}
+        run: bash scripts/sign-release.sh dist/release/*_SHA256SUMS
+      - name: Publish verified release assets
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
-          if [[ "${GNUPGHOME:-}" == "$RUNNER_TEMP"/provider-gpg.* ]]; then
-            gpgconf --kill gpg-agent
-            rm -rf -- "$GNUPGHOME"
-          fi
+          flags=(--verify-tag --generate-notes)
+          if [[ "$GITHUB_REF_NAME" == *-* ]]; then flags+=(--prerelease); fi
+          gh release create "$GITHUB_REF_NAME" "${flags[@]}" dist/release/*

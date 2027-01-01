@@ -149,3 +149,5 @@ jobs:
         run: |
           goreleaser check
           make snapshot
+      - name: Exercise signing with a disposable subkey
+        run: bash test/signing.sh dist/*_SHA256SUMS
