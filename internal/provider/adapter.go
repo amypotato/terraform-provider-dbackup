@@ -33,14 +33,15 @@ var connectionKinds = []connectionKind{
 }
 
 type adapterState struct {
-	ID         types.String `tfsdk:"id"`
-	Name       types.String `tfsdk:"name"`
-	Adapter    types.String `tfsdk:"adapter"`
-	Config     types.Map    `tfsdk:"config"`
-	Credential types.String `tfsdk:"credential_id"`
-	SSH        types.String `tfsdk:"ssh_credential_id"`
-	Secrets    types.Map    `tfsdk:"secrets_wo"`
-	Version    types.Int64  `tfsdk:"secrets_wo_version"`
+	ID          types.String `tfsdk:"id"`
+	Name        types.String `tfsdk:"name"`
+	Adapter     types.String `tfsdk:"adapter"`
+	ConfigLists types.Map    `tfsdk:"config_lists"`
+	Config      types.Map    `tfsdk:"config"`
+	Credential  types.String `tfsdk:"credential_id"`
+	SSH         types.String `tfsdk:"ssh_credential_id"`
+	Secrets     types.Map    `tfsdk:"secrets_wo"`
+	Version     types.Int64  `tfsdk:"secrets_wo_version"`
 }
 
 type remoteAdapter struct {
@@ -145,7 +146,44 @@ func options(s *adapterState) (body, error) {
 			b[k] = v
 		}
 	}
+	for key, v := range s.ConfigLists.Elements() {
+		if isSecret(key) || known(s.Adapter) && !listSetting(s.Adapter.ValueString(), key) {
+			return nil, errors.New("config_lists supports email to and array-capable database selections only")
+		}
+		if _, ok := s.Config.Elements()[key]; ok {
+			return nil, fmt.Errorf("configure %s in only one of config and config_lists", key)
+		}
+		if v.IsUnknown() {
+			continue
+		}
+		if v.IsNull() {
+			return nil, errors.New("config_lists entries must not be null")
+		}
+		items := v.(types.List).Elements()
+		if key == "to" && len(items) == 0 {
+			return nil, errors.New("email requires at least one recipient")
+		}
+		values := make([]string, len(items))
+		for i, x := range items {
+			if x.IsUnknown() {
+				continue
+			}
+			value := x.(types.String).ValueString()
+			if x.IsNull() || strings.TrimSpace(value) == "" {
+				return nil, errors.New("config_lists requires nonempty strings")
+			}
+			values[i] = value
+		}
+		b[key] = values
+	}
 	return b, nil
+}
+
+func listSetting(adapter, key string) bool {
+	if key == "to" {
+		return adapter == "email"
+	}
+	return key == "database" && slices.Contains([]string{"mysql", "mariadb", "postgres", "mongodb", "mssql", "azure-sql", "cloudflare-d1", "firebird"}, adapter)
 }
 
 func validateAdapter(_ context.Context, s *adapterState) error {
@@ -187,6 +225,7 @@ func (a connectionKind) resource() resource.Resource {
 			"name":               textAttr("Connection name.", true, false),
 			"adapter":            id,
 			"config":             schema.MapAttribute{Description: "Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write.", Optional: true, ElementType: types.StringType, Validators: []validator.Map{mapvalidator.SizeAtLeast(1)}},
+			"config_lists":       schema.MapAttribute{Description: "Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map.", Optional: true, ElementType: types.ListType{ElemType: types.StringType}, Validators: []validator.Map{mapvalidator.SizeAtLeast(1)}},
 			"credential_id":      idAttr("Existing primary credential.", false, false),
 			"ssh_credential_id":  idAttr("Existing SSH credential.", false, false),
 			"secrets_wo":         wo("Inline secret fields such as password or webhookUrl. Never stored in state."),
@@ -209,7 +248,7 @@ func (a connectionKind) save(ctx context.Context, c *client.Client, p, old, cfg 
 	// Let DBackup preserve saved secrets on public edits. A changed
 	// address requires an explicit rotation before reuse is safe.
 	rotate := old == nil || (!p.Version.IsNull() && !p.Version.Equal(old.Version))
-	if rotate || !p.Config.Equal(old.Config) {
+	if rotate || !p.Config.Equal(old.Config) || !p.ConfigLists.Equal(old.ConfigLists) {
 		opts, e := options(p)
 		if e != nil {
 			return "", e
@@ -256,6 +295,7 @@ func (a connectionKind) read(ctx context.Context, c *client.Client, s *adapterSt
 			return errors.New("unexpected connection configuration")
 		}
 		public := map[string]string{}
+		lists := map[string][]string{}
 		for k, val := range fields {
 			if isSecret(k) || val == nil {
 				continue
@@ -263,12 +303,34 @@ func (a connectionKind) read(ctx context.Context, c *client.Client, s *adapterSt
 			if k == "trustServerCertificate" && v.AdapterID == "ftp" && val == false && s.Config.Elements()[k] == nil {
 				continue
 			}
-			switch val.(type) {
+			switch items := val.(type) {
+			case []any:
+				if !listSetting(v.AdapterID, k) {
+					return errors.New("unsupported list setting on connection")
+				}
+				values := make([]string, len(items))
+				for i, item := range items {
+					value, ok := item.(string)
+					if !ok {
+						return errors.New("expected a list of strings on connection")
+					}
+					values[i] = value
+				}
+				lists[k] = values
 			case string, bool, float64:
 				public[k] = fmt.Sprint(val)
 			default:
 				return errors.New("this connection uses a non-scalar setting unsupported by the provider")
 			}
+		}
+		listType := types.ListType{ElemType: types.StringType}
+		s.ConfigLists = types.MapNull(listType)
+		if len(lists) > 0 {
+			m, d := types.MapValueFrom(ctx, listType, lists)
+			if d.HasError() {
+				return errors.New("cannot map connection lists")
+			}
+			s.ConfigLists = m
 		}
 		s.Config = types.MapNull(types.StringType)
 		if len(public) > 0 {

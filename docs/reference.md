@@ -79,6 +79,7 @@ A DBackup storage connection. Use a saved credential or write-only secrets.
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
+| `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |
@@ -96,6 +97,7 @@ A DBackup storage connection. Use a saved credential or write-only secrets.
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
+| `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |
@@ -150,6 +152,7 @@ A DBackup notification connection. Use a saved credential or write-only secrets.
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
+| `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |
@@ -167,6 +170,7 @@ A DBackup database connection. Use a saved credential or write-only secrets.
 |---|---|---|---|
 | `adapter` | `string` | required | DBackup adapter identifier. Changes replace the connection. |
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
+| `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |

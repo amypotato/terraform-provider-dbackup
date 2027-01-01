@@ -26,6 +26,11 @@ func validateSettings(s *adapterState, opts body) error {
 	adapter := s.Adapter.ValueString()
 	fields := s.Config.Elements()
 	for _, key := range requiredSettings[adapter] {
+		if key == "to" && adapter == "email" {
+			if s.ConfigLists.IsUnknown() || s.ConfigLists.Elements()[key] != nil {
+				continue
+			}
+		}
 		if v := fields[key]; v != nil && v.IsUnknown() {
 			continue
 		}
