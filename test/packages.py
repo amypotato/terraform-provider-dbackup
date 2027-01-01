@@ -28,7 +28,9 @@ def check_packages():
             with zipfile.ZipFile(archive) as package:
                 assert package.testzip() is None, archive.name
                 assert package.getinfo(binary).file_size > 0
+                assert package.read("LICENSE") == Path("LICENSE").read_bytes()
                 assert set(package.namelist()) == {
+                    "LICENSE",
                     binary,
                     "README.md",
                     "DBackup-API-LICENSE",

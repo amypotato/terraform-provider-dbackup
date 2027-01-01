@@ -120,3 +120,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, job import, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. A deliberate pause respects DBackup's per-minute API quotas.
 
 **POC limits.** These tests use paused jobs and dummy endpoints. They do not prove backup execution, restore, retention of real files, delivery, or remote login after rotation. The CLI tests cover representative adapters and all sixteen lookups. A metadata-only vault fixture verifies job profile linkage without testing encryption. The [discovery suite](discovery/README.md) separately exercised all ten notification adapter types over HTTP. Some reads filter complete collections, so large fleets can hit rate limits. Invitations, manual database assignments, scheduled system tasks, one-off runs, restore and purge are outside this build. Review the [upstream specification license](internal/client/api/LICENSE) before distribution.
+
+## License
+
+Original project code is provided under the [MIT License](LICENSE), using the [GitHub MIT template](https://api.github.com/licenses/mit). The [DBackup API definition](internal/client/api/README.md) retains its upstream [GPL-3.0 license](internal/client/api/LICENSE). Third-party materials retain their own licenses.
