@@ -16,3 +16,11 @@ while read -r _ file; do
   cp "dist/$file" dist/release/
 done < "dist/${base}_SHA256SUMS"
 (cd dist/release && sha256sum -c "${base}_SHA256SUMS")
+
+# Give each binary a platform-specific attestation name. Extract the exact bytes
+# from the verified ZIPs and keep these copies out of the published assets.
+mkdir dist/binaries
+for archive in dist/release/*.zip; do
+  filename=${archive##*/}
+  unzip -p "$archive" "terraform-provider-dbackup_${tag}*" > "dist/binaries/${filename%.zip}"
+done

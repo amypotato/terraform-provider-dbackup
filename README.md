@@ -111,7 +111,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 |---|---|
 | `make lint` | Run golangci-lint v2 and the pinned actionlint workflow checker |
 | `make vulncheck` | Check provider and test code against the Go vulnerability database |
-| `make snapshot` | Build and check unsigned GoReleaser archives in `dist/` |
+| `make snapshot` | Build and check unsigned GoReleaser archives and per-platform SPDX inventories in `dist/` using Syft |
 | `make generate` | Regenerate the full REST client using pinned oapi-codegen and the vendored YAML |
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
 | `make docs` | Validate HCL examples and generate [provider documentation](docs/index.md) from the schema using Terraform and Python 3.9+ |
@@ -122,7 +122,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 
 To change the generated documentation, edit the provider schema, [usage notes](scripts/catalog.py), [resource examples](examples/resources) or [page generator](scripts/reference.py), then run `make docs`. Commit the generated pages with the source changes.
 
-[GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for signing, GitHub Releases and OpenTofu registration.
+[GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for GPG signatures, dependency inventories, GitHub build provenance and OpenTofu registration.
 
 The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, imports by ID or identity for every resource, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. The suite verifies remote deletion before removing the container.
 
