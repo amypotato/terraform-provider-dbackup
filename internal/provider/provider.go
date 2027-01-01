@@ -94,5 +94,5 @@ func (p *dbackup) Resources(context.Context) []func() resource.Resource {
 }
 
 func (p *dbackup) DataSources(context.Context) []func() datasource.DataSource {
-	return append(lookups(), health, connectionHealth, jobStatus)
+	return append(lookups(), health, connectionHealth, jobStatus, databaseCatalog, liveDatabases)
 }

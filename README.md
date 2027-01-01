@@ -52,6 +52,7 @@ The resource prefix is `dbackup_`. The table lists relevant grants for v5.1.0. O
 
 The [data sources](docs/reference.md#data-sources) include `dbackup_health`, `dbackup_connection_health` and `dbackup_job_status` for operational snapshots. Object lookups accept an exact name or ID. They return only the visible object's ID and name. An ambiguous name fails. Supply known IDs directly to avoid extra read permissions.
 
+- Read cached inventory with `dbackup_database_catalog`. For coverage checks require `coverage_available`, a recent `last_read_at`, no `last_read_failed` and an empty `uncovered_database_names`. Use `dbackup_live_databases` separately to compare against live names during refresh.
 - Existing connections, credentials, jobs and tenants have corresponding lookups. A provided connection can be referenced by a recipient.
 - The five template types require `templates:read`. You can attach them to a job. Template definition changes are available through UI server actions only in the tested release.
 - Encryption profiles, API key metadata, users and groups use `vault:read`, `api-keys:read`, `users:read` and `groups:read` respectively.

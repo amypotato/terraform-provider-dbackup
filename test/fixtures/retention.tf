@@ -16,3 +16,27 @@ resource "dbackup_job" "archive" {
     retention_policy_id = data.dbackup_retention_policy.all.id
   }]
 }
+
+data "dbackup_database_catalog" "cached" {
+  source_id = "lab-source"
+  lifecycle {
+    postcondition {
+      condition = (
+        self.last_read_at != null && !self.last_read_failed && self.coverage_available &&
+        self.database_names == toset(["marker.sqlite"]) &&
+        self.uncovered_database_names == self.database_names
+      )
+      error_message = "The paused job must leave the fixture database uncovered."
+    }
+  }
+}
+
+data "dbackup_live_databases" "sqlite" {
+  source_id = "lab-source"
+  lifecycle {
+    postcondition {
+      condition     = self.database_names == toset(["marker.sqlite"])
+      error_message = "The live SQLite adapter did not return the fixture."
+    }
+  }
+}
