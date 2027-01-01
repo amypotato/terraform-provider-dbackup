@@ -85,7 +85,7 @@ func configuredClient(data any, diags *diag.Diagnostics) *client.Client {
 
 func (p *dbackup) Resources(context.Context) []func() resource.Resource {
 	resources := []func() resource.Resource{
-		job, credential, tenant, member, rule, share,
+		job, credential, tenant, member, assignment, rule, share,
 	}
 	for _, kind := range connectionKinds {
 		resources = append(resources, kind.resource)

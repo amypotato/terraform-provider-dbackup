@@ -42,6 +42,19 @@ A saved login. Creation requires data_wo and data_wo_version. Import never revea
 | `name` | `string` | required | Profile name. |
 | `type` | `string` | required | Credential profile type. |
 
+## dbackup_database_assignment
+
+Manually assign one database to a customer tenant. Destroy takes the database back for future backups.
+
+[Usage and import](resources/database_assignment.md)
+
+| Argument | Type | Behavior | Description |
+|---|---|---|---|
+| `database` | `string` | required | Exact database name. Changes replace the assignment. |
+| `id` | `string` | computed | Stable DBackup identifier used for import. |
+| `source_id` | `string` | required | Shared database source. Changes replace the assignment. |
+| `tenant_id` | `string` | required | Customer tenant receiving future backups. |
+
 ## dbackup_database_assignment_rule
 
 Assign matching databases to a tenant. Rule edits replace the rule. Import with source_id/rule_id.

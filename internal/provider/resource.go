@@ -34,10 +34,11 @@ type managed[T any] struct {
 	c                 *client.Client
 	validate          func(context.Context, *T) error
 	// save gets a nil prior on create. Only config may contain write-only arguments.
-	save      func(ctx context.Context, c *client.Client, plan, prior, config *T) (string, error)
-	read      func(context.Context, *client.Client, *T) error
-	remove    func(context.Context, *client.Client, *T) error
-	composite bool
+	save       func(ctx context.Context, c *client.Client, plan, prior, config *T) (string, error)
+	read       func(context.Context, *client.Client, *T) error
+	remove     func(context.Context, *client.Client, *T) error
+	composite  bool
+	validateID func(string) error
 }
 
 var (
@@ -85,6 +86,9 @@ func report(d *diag.Diagnostics, title string, err error) bool {
 }
 
 func (m *managed[T]) checkID(id string) error {
+	if m.validateID != nil {
+		return m.validateID(id)
+	}
 	parts := strings.Split(id, "/")
 	if (m.composite && len(parts) != 2) || (!m.composite && len(parts) != 1) {
 		return errors.New("invalid ID format. See the import instructions for this resource")

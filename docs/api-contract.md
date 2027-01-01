@@ -11,6 +11,7 @@ The provider builds on the [generated client](../internal/client/api/README.md).
 | Saved credential | `GET /credentials/{id}` | Create or rotate with write-only data. Refresh metadata only |
 | Customer tenant | `GET /tenants/{id}` | POST, PATCH and ordinary DELETE. A 404 can mean lost access |
 | Membership | `GET /tenants/{tenant}/members` | Check before POST because it can change an existing user. Update the group in place |
+| Manual assignment | `GET /adapters/{source}/database-assignments` | PUT one database and its tenant. A null tenant takes it back. Check current ownership before writes. The API has no atomic compare-and-set |
 | Assignment rule | `GET /adapters/{source}/database-assignments/rules` | Ignore ended rules. Replace a rule on edit |
 | Sharing policy | `GET /adapters/{id}/share` | PUT the recipient set. Removal is an explicitly confirmed PUT with no recipients |
 

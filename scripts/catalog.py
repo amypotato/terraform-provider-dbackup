@@ -57,6 +57,14 @@ RESOURCES = {
         "Delegated platform tenant access or `users:read` and `users:write` where tenant self-management is allowed",
         "Import an existing membership before editing it. Changing the group updates the membership in place. Changing the tenant or user replaces it. Destroy removes membership and leaves the user account intact.",
     ),
+    "database_assignment": (
+        "SOURCE_ID/orders.eu",
+        SHARING + " and access to the receiving tenant",
+        "Use one resource per source and database. Import existing manual assignments before editing. "
+        "The first slash separates the source ID from the exact database name. DBackup keeps historical ownership. "
+        "Changing the tenant transfers future backups. Destroy explicitly returns the database to the source tenant, even when a rule matches. "
+        "Avoid overlapping rules and concurrent changes. Refresh the source database list before assigning an unlisted name on a source with active rules.",
+    ),
     "database_assignment_rule": (
         "SOURCE_ID/RULE_ID",
         SHARING,

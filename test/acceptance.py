@@ -522,6 +522,44 @@ resource "dbackup_connection_share" "invalid" {
             print(f'data "dbackup_{kind}" "by_name" {{ name = "{name}" }}', file=out)
     plan()
     refs.unlink()
+    # Keep a sibling assignment as a control across writes and deletion.
+    server = api("/adapters", "POST", {
+        "type": "database", "adapterId": "mysql", "name": "Manual assignments",
+        "config": {"host": "db.invalid", "user": "lab", "password": secret},
+    })["id"]
+    path = f"/adapters/{server}/database-assignments"
+
+    def assign(database, owner):
+        api(path, "PUT", {"assignments": [{"database": database, "tenantId": owner}]})
+
+    def owners():
+        return {r["databaseName"]: r["tenantId"] for r in api(path)["assignments"]
+                if r["validUntil"] is None and r["tenantId"] is not None}
+
+    assign("control", tenant)
+    assignment = folder / "assignment.tf"
+    address = "dbackup_database_assignment.example"
+    example = ROOT / "examples/resources/dbackup_database_assignment/resource.tf"
+    assignment.write_text(example.read_text().replace("SOURCE_ID", server).replace("CUSTOMER_ID", tenant))
+    cmd("apply", "-no-color", "-auto-approve")
+    assert owners() == {"orders.eu": tenant, "control": tenant}
+    cmd("state", "rm", address)
+    cmd("import", "-no-color", address, server + "/orders.eu")
+    plan()
+    other = api("/tenants", "POST", {"name": "Other customer"})["id"]
+    assign("orders.eu", other)
+    cmd("plan", "-detailed-exitcode", "-out=owner.bin", "-input=false", code=2)
+    assert changes("owner.bin")["dbackup_database_assignment"]["actions"] == ["update"]
+    cmd("apply", "-no-color", "owner.bin")
+    assert owners() == {"orders.eu": tenant, "control": tenant}
+    plan()
+    assignment.unlink()
+    cmd("apply", "-no-color", "-auto-approve")
+    assert owners() == {"control": tenant}
+    assign("control", None)
+    api("/tenants/" + other, "DELETE")
+    api("/adapters/" + server, "DELETE")
+
     # Verify child deletions while their parent routes are still reachable.
     cmd(
         "destroy",
@@ -533,6 +571,7 @@ resource "dbackup_connection_share" "invalid" {
     assert api(f"/adapters/{channel}/share")["shared"] is False
     rules = api(f"/adapters/{source}/database-assignments/rules")
     assert not any(rule["validUntil"] is None for rule in rules)
+
     cmd("destroy", "-no-color", "-auto-approve")
     assert not state()
     for kind, route in {
