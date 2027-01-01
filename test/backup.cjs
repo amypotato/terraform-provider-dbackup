@@ -26,6 +26,8 @@ function prepare() {
     JSON.stringify({mode:'local',path:source}),Date.now(),Date.now())
   insert.run('lab-target','Archive','storage','local-filesystem',
     JSON.stringify({basePath}),Date.now(),Date.now())
+  db.prepare('INSERT INTO DatabaseListCache (adapterConfigId,databasesJson,readAt,attemptedAt) VALUES (?,?,?,?)')
+    .run('lab-source',JSON.stringify([{name:'marker.sqlite',tableCount:1}]),Date.now(),Date.now())
   // Seed the disposable vault using the v5.1.0 envelope for a random key.
   const iv = randomBytes(16)
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(process.env.ENCRYPTION_KEY, 'hex'), iv)

@@ -58,3 +58,9 @@ Partial writes use generated methods that accept a request body. This preserves 
 The provider validates known public settings during configuration and again before writing. Unknown expressions are deferred. Ports must be in 1–65535 and HTTP endpoints must have a host and no embedded credentials. Redis and Valkey use numeric database indexes from 0 to 15. S3 settings depend on the adapter. AWS needs a bucket and region, generic S3 a bucket and endpoint, R2 a bucket and account ID, and Hetzner a bucket and path prefix.
 
 The [validation rules](../internal/provider/settings.go) also cover SSH authentication modes, storage options, notification priorities, webhook methods and delivery settings. This is a subset of DBackup validation. The server still checks credentials and connectivity. Existing saved secrets need not be supplied during import.
+
+## Database inventory
+
+`dbackup_database_catalog` follows every page of `GET /databases/list?server=ID` and checks source visibility even on empty pages. The cache can be stale. Use `last_read_at` to enforce your freshness policy. Job IDs and uncovered names are null without `jobs:read`. Last backup timestamps describe retained history, independently of current coverage.
+
+`dbackup_live_databases` calls the audited `GET /adapters/{id}/databases` and can connect to the saved source during planning. It does not refresh the catalog. Both reads require `sources:view`. Avoid using an empty list to configure job selection, since DBackup treats that as all databases.

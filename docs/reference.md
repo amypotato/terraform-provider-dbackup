@@ -201,11 +201,12 @@ An existing account's membership. Import with tenant_id/user_id.
 
 ## Data sources
 
-For object lookups, supply exactly one of `name` or `id`. The lookup returns both. Health and status data sources have separate inputs. Names must match exactly and be unique within the visible collection.
+For object lookups, supply exactly one of `name` or `id`. The lookup returns both. Operational and inventory data sources have separate inputs. Names must match exactly and be unique within the visible collection.
 
 - [`dbackup_api_key`](data-sources/api_key.md)
 - [`dbackup_connection_health`](data-sources/connection_health.md)
 - [`dbackup_credential`](data-sources/credential.md)
+- [`dbackup_database_catalog`](data-sources/database_catalog.md)
 - [`dbackup_destination`](data-sources/destination.md)
 - [`dbackup_directory_source`](data-sources/directory_source.md)
 - [`dbackup_encryption_profile`](data-sources/encryption_profile.md)
@@ -214,6 +215,7 @@ For object lookups, supply exactly one of `name` or `id`. The lookup returns bot
 - [`dbackup_health`](data-sources/health.md)
 - [`dbackup_job`](data-sources/job.md)
 - [`dbackup_job_status`](data-sources/job_status.md)
+- [`dbackup_live_databases`](data-sources/live_databases.md)
 - [`dbackup_naming_template`](data-sources/naming_template.md)
 - [`dbackup_notification_channel`](data-sources/notification_channel.md)
 - [`dbackup_notification_template`](data-sources/notification_template.md)

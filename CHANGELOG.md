@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- Read cached inventory and job coverage with `dbackup_database_catalog`. Use `dbackup_live_databases` for explicit live discovery.
+
 ## v0.1.0 — 2027-01-01
 
 The first stable release supports DBackup 5.1.0 with OpenTofu or Terraform 1.11 and newer. It includes [11 managed resources and 19 data sources](docs/reference.md) for backup jobs, connections, credentials, tenant access and monitoring.

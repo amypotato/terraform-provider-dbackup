@@ -53,6 +53,8 @@ def import_example(name):
 
 
 OBSERVATIONS = {
+    "database_catalog": ('  source_id = "SOURCE_ID"\n', "uncovered_database_names"),
+    "live_databases": ('  source_id = "SOURCE_ID"\n', "database_names"),
     "health": ("", "status"),
     "job_status": ('  job_id = "JOB_ID"\n', "last_status"),
     "connection_health": ('  adapter_id = "CONNECTION_ID"\n', "status"),
@@ -264,7 +266,7 @@ def generate(provider):
             reference.extend(
                 [
                     "## Data sources",
-                    "For object lookups, supply exactly one of `name` or `id`. The lookup returns both. Health and status data sources have separate inputs. Names must match exactly and be unique within the visible collection.",
+                    "For object lookups, supply exactly one of `name` or `id`. The lookup returns both. Operational and inventory data sources have separate inputs. Names must match exactly and be unique within the visible collection.",
                     "\n".join(links),
                 ]
             )
