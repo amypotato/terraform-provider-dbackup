@@ -40,3 +40,23 @@ data "dbackup_live_databases" "sqlite" {
     }
   }
 }
+
+data "dbackup_source" "sqlite" {
+  id = "lab-source"
+  lifecycle {
+    postcondition {
+      condition     = self.adapter == "sqlite" && self.host_local && !self.provided && self.config["path"] == "/backups/marker.sqlite"
+      error_message = "Missing local SQLite configuration."
+    }
+  }
+}
+
+data "dbackup_destination" "local" {
+  name = "Archive"
+  lifecycle {
+    postcondition {
+      condition     = self.config["basePath"] == "/backups/lab-target"
+      error_message = "Missing local archive root."
+    }
+  }
+}
