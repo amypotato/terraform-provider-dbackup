@@ -2,6 +2,12 @@
 
 ## Unreleased
 
+## v0.1.0 — 2027-01-01
+
+The first stable release supports DBackup 5.1.0 with OpenTofu or Terraform 1.11 and newer. It includes [11 managed resources and 19 data sources](docs/reference.md) for backup jobs, connections, credentials, tenant access and monitoring.
+
+Provider behavior and state schemas are unchanged from `v0.1.0-rc.1`. If you pinned the release candidate, update your version constraint to `0.1.0` and run `tofu init -upgrade` or `terraform init -upgrade`. No state migration is required.
+
 ## v0.1.0-rc.1 — 2027-01-01
 
 This first release candidate supports DBackup 5.1.0 with OpenTofu or Terraform 1.11 and newer. It includes [11 managed resources and 19 data sources](docs/reference.md). Authenticate with a tenant-scoped API key and use a separate provider alias for each tenant.
