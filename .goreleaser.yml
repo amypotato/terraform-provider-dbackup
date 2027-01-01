@@ -1,6 +1,10 @@
 version: 2
 project_name: terraform-provider-dbackup
 
+# Both CLIs lowercase ZIP filenames when discovering filesystem mirror versions.
+snapshot:
+  version_template: '0.0.0-snapshot-{{ .ShortCommit }}'
+
 builds:
   - binary: '{{ .ProjectName }}_v{{ .Version }}'
     env:
