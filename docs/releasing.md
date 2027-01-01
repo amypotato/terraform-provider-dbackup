@@ -47,6 +47,8 @@ The workflow attests each of the fifteen release assets and the six provider exe
 
 ## Repository checks
 
+The repository allows GitHub-owned actions, verified Marketplace publishers and two exact release tags. When updating `golangci/golangci-lint-action@v10.0.0` or `opentofu/setup-opentofu@v2.0.2`, verify the new release and add its exact tag under **Settings → Actions → General** before running the PR. Remove the superseded entry after the update lands.
+
 Use [CodeQL advanced setup](https://docs.github.com/en/code-security/how-tos/find-and-fix-code-vulnerabilities/configure-code-scanning/configuring-advanced-setup-for-code-scanning) for the [checked-in workflow](../.github/workflows/codeql.yml). Disable default setup if it is active. Run the workflow manually after setup and confirm that the Security tab shows analyses for Go, GitHub Actions, Python and JavaScript. Review alerts before tagging.
 
 Enable the [dependency graph](https://docs.github.com/en/code-security/concepts/supply-chain-security/dependency-review). Confirm that [dependency review](../.github/workflows/dependency-review.yml) runs on a pull request before making it a required check. It fails on newly introduced vulnerabilities rated moderate or higher across runtime, development and unknown scopes.
