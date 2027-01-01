@@ -30,6 +30,8 @@ For a quick CLI check, install Python 3.9+ and a [tested CLI](docs/compatibility
 
 Acceptance tests create isolated DBackup containers with synthetic accounts and disabled jobs. They need no production credentials. The [manual example](README.md#try-a-paused-job) uses the instance you configure and can change it.
 
+GitHub runs [CodeQL](.github/workflows/codeql.yml) and [dependency review](.github/workflows/dependency-review.yml) on pull requests. Check the workflow results for new alerts. Dependency review fails when a change introduces a known vulnerability of moderate or higher severity, including in development dependencies.
+
 ## Make a focused change
 
 - Keep provider behavior in `internal/provider` and shared HTTP handling in `internal/client`. Review the [API mapping](docs/api-contract.md) when changing reads or writes. Test how refresh handles lost access and missing objects.
