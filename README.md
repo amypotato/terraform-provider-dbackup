@@ -4,7 +4,7 @@ This local proof of concept manages DBackup v5.1.0 through tenant-scoped bearer 
 
 [Provider guide](docs/index.md) · [Resources and data sources](docs/reference.md) · [Releases and registry setup](docs/releasing.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
 
-See the [changelog](CHANGELOG.md) for user-facing changes and upgrade notes.
+See the [changelog](CHANGELOG.md) for user-facing changes and upgrade notes. The [contributing guide](CONTRIBUTING.md) covers local setup, tests and pull requests.
 
 ## Try a paused job
 
