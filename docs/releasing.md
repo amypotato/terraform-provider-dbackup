@@ -7,15 +7,37 @@ A version tag runs [the release workflow](../.github/workflows/release.yml). It 
 1. For the OpenTofu Registry, use a public GitHub repository named `OWNER/terraform-provider-dbackup`. The workflow uses the lower-case GitHub owner as the release namespace. The `local/dbackup` examples remain usable with the development mirror. Enable [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) and confirm the reporting option in [the security policy](../SECURITY.md) is available.
 2. Review distribution rights before publishing. The vendored [DBackup API definition](../internal/client/api/README.md) includes its upstream GPL-3.0 notice. The project’s [MIT license](../LICENSE) covers original work. Keep both licenses in the packages.
 3. Restrict creation of `v*` tags to trusted maintainers. Create a GitHub Actions environment named `release`, restrict deployments to matching tags and configure required reviewers where available. Verify the tagged commit before approving a release.
-4. Use a dedicated passphrase-protected GPG signing key and configure the following values in that environment. Keep the private key out of the repository, workflow logs and registry forms.
+4. Configure the signing subkey below. Remove the old `GPG_PRIVATE_KEY` secret if it was previously configured. Keep the primary private key offline.
+
+### Prepare a signing subkey
+
+On a trusted offline machine, use a dedicated passphrase-protected, certification-only primary key. For a new key, substitute the maintainer's identity and choose a renewal schedule. Record both full uppercase fingerprints.
+
+```sh
+gpg --quick-generate-key 'DBackup provider releases <maintainer@example.org>' rsa4096 cert 3y
+gpg --list-secret-keys --with-subkey-fingerprint
+gpg --quick-add-key PRIMARY_FINGERPRINT rsa3072 sign 1y
+gpg --list-secret-keys --with-subkey-fingerprint
+```
+
+Use [GnuPG's secret subkey export](https://www.gnupg.org/documentation/manuals/gnupg/Operational-GPG-Commands.html) with the exact signing fingerprint and literal `!`. Transfer the armored output directly to the release secret via a trusted channel. Keep any temporary files private and remove them after transfer.
+
+```sh
+umask 077
+gpg --armor --output signing-subkey.asc --export-secret-subkeys 'SUBKEY_FINGERPRINT!'
+gpg --armor --output provider-public.asc --export PRIMARY_FINGERPRINT
+```
+
+Back up the primary key and revocation material offline. Register the **public** certificate including the signing subkey. When rotating, register the refreshed public certificate before switching CI and preserve historical public keys for old releases.
 
 | Environment setting | Value |
 |---|---|
-| Secret `GPG_PRIVATE_KEY` | ASCII-armored private signing key, including header and footer |
-| Secret `GPG_PASSPHRASE` | Passphrase for that key |
-| Variable `GPG_FINGERPRINT` | Full signing key fingerprint without spaces |
+| Secret `GPG_SIGNING_SUBKEY` | Contents of `signing-subkey.asc`, including header and footer |
+| Secret `GPG_PASSPHRASE` | Passphrase for the signing subkey |
+| Variable `GPG_FINGERPRINT` | Full primary fingerprint without spaces |
+| Variable `GPG_SUBKEY_FINGERPRINT` | Full signing subkey fingerprint without spaces |
 
-The publish job uses the built-in `GITHUB_TOKEN` with `contents: write`. No personal token or registry token is needed. The workflow fails before publication if signing inputs are missing.
+GoReleaser builds the archives without signing credentials. The workflow checks the tag, commit, file inventory and checksums before signing. Only the signing step receives the subkey and passphrase. It rejects a private primary key or extra private subkeys, checks both fingerprints against the signature and removes the temporary keyring on exit. A compromised signing step could still use the signing subkey. Keep the primary key offline even for emergency releases.
 
 ## Repository checks
 
@@ -25,7 +47,7 @@ Enable the [dependency graph](https://docs.github.com/en/code-security/concepts/
 
 ## Rehearse locally
 
-Use Go 1.27, golangci-lint v2.16.0 GoReleaser v2.20.7 and [Syft v1.58.0](https://github.com/anchore/syft/releases/tag/v1.58.0) to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform.
+Use Go 1.27, golangci-lint v2.16.0, GoReleaser v2.20.7 and [Syft v1.58.0](https://github.com/anchore/syft/releases/tag/v1.58.0) to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform. The signing test uses GnuPG and OpenSSL with disposable keys.
 
 ```sh
 make lint
@@ -33,13 +55,14 @@ make vulncheck
 make test
 make acceptance
 make snapshot
+bash test/signing.sh dist/*_SHA256SUMS
 ```
 
 The snapshot target replaces the contents of `dist/`, builds unsigned archives and verifies their filenames, contents and checksums, including the registry manifest and one SPDX 2.3 JSON software bill of materials (SBOM) per archive. Syft scans each built archive. Each SBOM records the ZIP digest and compiled Go dependencies. It works without a GitHub remote or credentials. CI also runs `goreleaser check` in the GitHub checkout.
 
 ## Publish a version
 
-Before tagging, move the relevant [Unreleased entries](../CHANGELOG.md) under a heading with the version and date. Leave a fresh Unreleased section for the next change. Call out breaking changes, state migrations and any operator actions. GoReleaser generates GitHub release notes from Git history, so include the upgrade guidance when reviewing the published notes.
+Before tagging, move the relevant [Unreleased entries](../CHANGELOG.md) under a heading with the version and date. Leave a fresh Unreleased section for the next change. Call out breaking changes, state migrations and any operator actions. Review the notes generated by GitHub for upgrade guidance.
 
 Choose an unused version and tag the reviewed commit. For example, the following commands publish a release candidate after CI and environment approval.
 
@@ -48,7 +71,7 @@ git tag -a v0.1.0-rc.1 -m "DBackup provider 0.1.0 release candidate 1"
 git push origin v0.1.0-rc.1
 ```
 
-GoReleaser marks prerelease versions as prereleases. Use a stable tag such as `v0.1.0` for the registry launch. Do not move an existing tag. Publish a new version for any binary change.
+The workflow uses `gh release create --verify-tag` with the built-in token and marks prerelease tags as prereleases. Use a stable tag such as `v0.1.0` for the registry launch. Do not move an existing tag. Publish a new version for any binary change.
 
 For version `0.1.0`, check the GitHub Release contains all fifteen assets.
 

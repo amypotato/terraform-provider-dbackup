@@ -33,32 +33,6 @@ checksum:
     - glob: terraform-registry-manifest.json
       name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
 
-signs:
-  - artifacts: checksum
-    cmd: gpg
-    stdin: '{{ .Env.GPG_PASSPHRASE }}'
-    args:
-      - --batch
-      - --pinentry-mode
-      - loopback
-      - --passphrase-fd
-      - "0"
-      - --local-user
-      - '{{ .Env.GPG_FINGERPRINT }}'
-      - --output
-      - '${signature}'
-      - --detach-sign
-      - '${artifact}'
-
-release:
-  prerelease: auto
-  extra_files:
-    - glob: terraform-registry-manifest.json
-      name_template: '{{ .ProjectName }}_{{ .Version }}_manifest.json'
-
-changelog:
-  use: git
-
 sboms:
   - artifacts: archive
     documents:
@@ -66,3 +40,9 @@ sboms:
     args: [scan, 'file:$artifact', --output, 'spdx-json=$document']
     env:
       - SYFT_CHECK_FOR_APP_UPDATE=false
+
+# Only the tag workflow publishes, after signing and verification.
+release:
+  disable: true
+changelog:
+  disable: true
