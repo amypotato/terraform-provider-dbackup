@@ -109,7 +109,7 @@ def lab():
         with LabServer(("127.0.0.1", 0), Relay) as server:
             Thread(target=server.serve_forever, daemon=True).start()
             try:
-                yield f"http://127.0.0.1:{server.server_port}/api", key
+                yield f"http://127.0.0.1:{server.server_port}/api", key, cid
             finally:
                 server.shutdown()
     finally:
@@ -141,7 +141,7 @@ def baseline(folder):
     return source
 
 
-def run(cli, folder, endpoint, key, schema_only, upgrade=False):
+def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None):
     host = "registry.opentofu.org" if cli == "tofu" else "registry.terraform.io"
     platform = subprocess.check_output(
         ["go", "env", "GOOS", "GOARCH"], text=True
@@ -306,6 +306,25 @@ resource "dbackup_connection_share" "invalid" {
         return
 
     job = initial["dbackup_job"]["id"]
+    # Change the real key in this disposable database, leaving the relay and
+    # provider credentials untouched. A failed refresh must keep managed state.
+    docker("cp", str(ROOT / "test/revoke.cjs"), cid + ":/tmp/")
+    for action, status in (("remove-read", 403), ("disable", 401)):
+        docker("exec", cid, "node", "/tmp/revoke.cjs", action)
+        try:
+            error = cmd(
+                "apply", "-refresh-only", "-auto-approve", "-no-color",
+                "-target=dbackup_job.backup", code=1,
+            )
+            assert f"DBackup {status}" in error, "unexpected refresh error"
+            if action == "remove-read":
+                assert "Cannot refresh job" in error
+            assert state() == initial, "revocation discarded managed state"
+        finally:
+            docker("exec", cid, "node", "/tmp/revoke.cjs", "restore")
+        assert [r["id"] for r in api("/jobs")] == [job]
+        plan()
+
     addresses = {
         r["type"]: r["type"] + "." + r["name"]
         for r in json.loads((folder / "terraform.tfstate").read_text())["resources"]
@@ -484,7 +503,7 @@ if __name__ == "__main__":
         if "--schema" in sys.argv:
             run(cli, Path(work), "http://localhost:3000/api", "fake-key", True)
         else:
-            with lab() as (endpoint, key):
+            with lab() as (endpoint, key, cid):
                 run(
                     cli,
                     Path(work),
@@ -492,4 +511,5 @@ if __name__ == "__main__":
                     key,
                     False,
                     upgrade="--upgrade" in sys.argv,
+                    cid=cid,
                 )
