@@ -28,7 +28,7 @@ For a quick CLI check, install Python 3.9+ and a [tested CLI](docs/compatibility
 | Schema, examples or documentation | Run `make docs` with Terraform and Python 3.9+. Check the generated diff and include it in the PR. |
 | Discovery fixtures | Run `node --test discovery/probe.test.cjs` with Node.js 24. |
 
-Acceptance tests create isolated DBackup containers with synthetic accounts and disabled jobs. They need no production credentials. The [manual example](README.md#try-a-paused-job) uses the instance you configure and can change it.
+Acceptance tests create isolated DBackup containers with synthetic accounts. The fixture operator runs one encrypted backup in the container and verifies its contents after job deletion. They need no production credentials. The [manual example](README.md#try-a-paused-job) uses the instance you configure and can change it.
 
 GitHub runs [CodeQL](.github/workflows/codeql.yml) and [dependency review](.github/workflows/dependency-review.yml) on pull requests. Check the workflow results for new alerts. Dependency review fails when a change introduces a known vulnerability of moderate or higher severity, including in development dependencies.
 
