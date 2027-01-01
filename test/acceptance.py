@@ -118,9 +118,9 @@ def lab():
             Thread(target=server.serve_forever, daemon=True).start()
             try:
                 yield f"http://127.0.0.1:{server.server_port}/api", key, cid
-                assert not forbidden, "unexpected operational request through provider relay"
             finally:
                 server.shutdown()
+            assert not forbidden, "unexpected operational request through provider relay"
     finally:
         if cid:
             docker("rm", "-fv", cid)
