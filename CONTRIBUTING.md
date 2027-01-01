@@ -40,3 +40,7 @@ GitHub runs [CodeQL](.github/workflows/codeql.yml) and [dependency review](.gith
 - For a user-visible change, add a short entry under [Unreleased](CHANGELOG.md). Explain any impact on existing configurations, state or backups.
 
 In the pull request, describe the user impact, link related issues and list the checks you ran. Identify any checks you skipped and explain why. Include a recovery path for changes that replace resources, alter sharing or migrate state.
+
+## Go coverage
+
+Run `make coverage` to measure statement coverage of the handwritten client and provider unit tests. Open `coverage.html` for line highlights or inspect `coverage.txt` for function totals. The Linux AMD64 CI job reports the total and uploads both reports and the Go profile for seven days. Generated transport code, CLI acceptance tests and package smoke tests are excluded.

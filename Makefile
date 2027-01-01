@@ -44,3 +44,10 @@ snapshot:
 
 smoke:
 	go test -tags smoke -count 1 -v ./test/smoke
+
+.PHONY: coverage
+coverage:
+	go test -coverprofile=coverage.out ./internal/client ./internal/provider
+	go tool cover -func=coverage.out > coverage.txt
+	go tool cover -html=coverage.out -o coverage.html
+	tail -1 coverage.txt

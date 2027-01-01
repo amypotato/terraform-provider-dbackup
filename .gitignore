@@ -12,3 +12,6 @@ __pycache__/
 /terraform-provider-dbackup
 /terraform-provider-dbackup.exe
 /dist/
+/coverage.out
+/coverage.txt
+/coverage.html
