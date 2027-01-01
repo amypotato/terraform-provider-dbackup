@@ -245,17 +245,51 @@ resource "dbackup_connection_share" "invalid" {
     assert len(initial) == 10
     plan()
     job = initial["dbackup_job"]["id"]
-    cmd("state", "rm", "dbackup_job.backup")
+    addresses = {
+        r["type"]: r["type"] + "." + r["name"]
+        for r in json.loads((folder / "terraform.tfstate").read_text())["resources"]
+        if r["mode"] == "managed"
+    }
+    cmd("state", "rm", *addresses.values())
+    identity = False
     if cli == "terraform":
-        block = folder / "import.tf"
-        block.write_text(
-            'import {\n  to = dbackup_job.backup\n  identity = { id = "'
-            + job
-            + '" }\n}\n'
-        )
-        cmd("apply", "-no-color", "-auto-approve")
-        block.unlink()
-    else:
+        version = json.loads(cmd("version", "-json"))["terraform_version"]
+        identity = tuple(map(int, version.split(".")[:2])) >= (1, 12)
+
+    def changes(filename):
+        plan_json = json.loads(cmd("show", "-json", filename))
+        return {
+            r["type"]: r["change"]
+            for r in plan_json["resource_changes"]
+            if r["mode"] == "managed"
+        }
+
+    imports = folder / "import.tf"
+    with imports.open("w") as out:
+        for kind, address in addresses.items():
+            value = "id = " + json.dumps(initial[kind]["id"])
+            if identity:
+                value = "identity = { " + value + " }"
+            print(f"import {{\n  to = {address}\n  {value}\n}}", file=out)
+    cmd("plan", "-out=import.bin", "-input=false", "-no-color")
+    imported = changes("import.bin")
+    assert imported.keys() == initial.keys()
+    for kind, change in imported.items():
+        assert change.get("importing") is not None, kind
+        assert change["before"]["id"] == initial[kind]["id"], kind
+        # The API cannot return local rotation counters or unshare consent.
+        local = {"data_wo_version", "secrets_wo_version", "allow_unshare"}
+        expected = {k for k in local if initial[kind].get(k)}
+        assert change["actions"] == (["update"] if expected else ["no-op"]), kind
+        changed = {
+            k for k, v in change["before"].items() if v != change["after"].get(k)
+        }
+        assert changed == expected, (kind, changed)
+    cmd("apply", "-no-color", "import.bin")
+    imports.unlink()
+    assert state() == initial
+    if cli == "tofu":
+        cmd("state", "rm", "dbackup_job.backup")
         cmd("import", "-no-color", "dbackup_job.backup", job)
     plan()
     env["TF_VAR_revision"] = "2"

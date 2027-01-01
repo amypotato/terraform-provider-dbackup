@@ -86,7 +86,7 @@ Use [ephemeral inputs with write-only arguments](https://opentofu.org/docs/langu
 
 ## Import and recovery
 
-Write matching configuration before import. Run `tofu -chdir=examples import dbackup_job.nightly JOB_ID` and inspect the next plan. Terraform also supports [resource identity](https://developer.hashicorp.com/terraform/plugin/framework/resources/identity) with the same import string.
+Write matching configuration before import. Run `tofu -chdir=examples import dbackup_job.nightly JOB_ID` and inspect the next plan. Terraform 1.12 and newer also support [resource identity](https://developer.hashicorp.com/terraform/plugin/framework/resources/identity) with the same import string.
 
 ```hcl
 import {
@@ -94,6 +94,8 @@ import {
   identity = { id = "JOB_ID" }
 }
 ```
+
+Import restores remote attributes. Rotation counters and unshare consent exist only in local state. Expect an update if you configure a write-only version after import. Supply the complete secret again and review any unshare consent before applying.
 
 After an interrupted create, check DBackup for the object and import it if present before retrying. Reads retry short transient failures. The provider does not replay failed writes. For HTTP 429 wait for the quota to reset and reduce CLI parallelism. Check the issuing tenant, key permissions and owner before acting on missing objects. A tenant outside the owner's reach may return 404. If a delete returns 404, the provider checks for absence using the resource’s normal read. It retains state on ambiguous tenant reads and authorization errors.
 
@@ -117,7 +119,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 
 [GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for signing, GitHub Releases and OpenTofu registration.
 
-The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, job import, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. The suite verifies remote deletion before removing the container.
+The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, imports by ID or identity for every resource, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. The suite verifies remote deletion before removing the container.
 
 **POC limits.** These tests use paused jobs and dummy endpoints. They do not prove backup execution, restore, retention of real files, delivery, or remote login after rotation. The CLI tests cover representative adapters and all sixteen lookups. A metadata-only vault fixture verifies job profile linkage without testing encryption. The [discovery suite](discovery/README.md) separately exercised all ten notification adapter types over HTTP. Some reads filter complete collections, so large fleets can hit rate limits. Invitations, manual database assignments, scheduled system tasks, one-off runs, restore and purge are outside this build. Review the [upstream specification license](internal/client/api/LICENSE) before distribution.
 
