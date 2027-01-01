@@ -46,8 +46,8 @@ type adapterState struct {
 
 type remoteAdapter struct {
 	client.Ref
-	AdapterID, Type, StorageRole, Config, PrimaryCredentialID, SSHCredentialID, HostLocal string
-	Provided                                                                              json.RawMessage
+	AdapterID, Type, StorageRole, Config, Metadata, PrimaryCredentialID, SSHCredentialID, HostLocal string
+	Provided                                                                                        json.RawMessage
 }
 
 func (a connectionKind) list(ctx context.Context, c *client.Client) ([]remoteAdapter, error) {

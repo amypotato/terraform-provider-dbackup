@@ -105,7 +105,8 @@ def rows(attrs, prefix=""):
         desc = value.get("description", "").replace("|", "\\|")
         yield f"| `{prefix}{name}` | `{kind}` | {', '.join(flags)} | {desc} |"
         if nested:
-            yield from rows(nested["attributes"], prefix + name + "[].")
+            suffix = "." if nested["nesting_mode"] == "single" else "[]."
+            yield from rows(nested["attributes"], prefix + name + suffix)
 
 
 def table(block):

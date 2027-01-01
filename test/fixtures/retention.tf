@@ -60,3 +60,17 @@ data "dbackup_destination" "local" {
     }
   }
 }
+
+data "dbackup_destination" "box" {
+  id = "lab-sftp"
+  lifecycle {
+    postcondition {
+      condition = (
+        self.config["pathPrefix"] == "/archive" && self.ssh_host_key.verification_enabled &&
+        self.ssh_host_key.applies_to_endpoint && self.ssh_host_key.port == 23 &&
+        self.ssh_host_key.fingerprint == "SHA256:fixture"
+      )
+      error_message = "The saved SSH key must match the Storage Box endpoint."
+    }
+  }
+}

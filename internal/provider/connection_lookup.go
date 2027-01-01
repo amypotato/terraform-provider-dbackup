@@ -14,6 +14,7 @@ import (
 
 func connectionAttributes() map[string]schema.Attribute {
 	return map[string]schema.Attribute{
+		"ssh_host_key":      hostKeyAttribute(),
 		"adapter":           schema.StringAttribute{Computed: true, Description: "DBackup adapter identifier."},
 		"provided":          schema.BoolAttribute{Computed: true, Description: "Shared with this tenant by another tenant."},
 		"host_local":        schema.BoolAttribute{Computed: true, Description: "Marked host-local by DBackup. Null for provided connections."},
@@ -48,7 +49,7 @@ func publicKeys(adapter string) []string {
 
 func connectionFields(ctx context.Context, r remoteAdapter) (lookupFields, error) {
 	provided := len(r.Provided) > 0 && string(r.Provided) != "null" && string(r.Provided) != "false"
-	result := lookupFields{"adapter": str(r.AdapterID), "provided": types.BoolValue(provided), "host_local": types.BoolNull(), "credential_id": types.StringNull(), "ssh_credential_id": types.StringNull(), "config": types.MapNull(types.StringType)}
+	result := lookupFields{"ssh_host_key": types.ObjectNull(hostKeyType().AttrTypes), "adapter": str(r.AdapterID), "provided": types.BoolValue(provided), "host_local": types.BoolNull(), "credential_id": types.StringNull(), "ssh_credential_id": types.StringNull(), "config": types.MapNull(types.StringType)}
 	if provided {
 		return result, nil
 	}
@@ -76,5 +77,10 @@ func connectionFields(ctx context.Context, r remoteAdapter) (lookupFields, error
 		return nil, errors.New("cannot map public connection settings")
 	}
 	result["config"] = cfg
+	key, err := hostKey(r.AdapterID, public, r.Metadata)
+	if err != nil {
+		return nil, err
+	}
+	result["ssh_host_key"] = key
 	return result, nil
 }
