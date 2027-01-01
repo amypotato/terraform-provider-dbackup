@@ -122,7 +122,7 @@ After an interrupted create, check DBackup for the object and import it if prese
 
 To change the generated documentation, edit the provider schema, [usage notes](scripts/catalog.py), [resource examples](examples/resources) or [page generator](scripts/reference.py), then run `make docs`. Commit the generated pages with the source changes.
 
-[GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly. See [the release guide](docs/releasing.md) for GPG signatures, dependency inventories, GitHub build provenance and OpenTofu registration.
+[GitHub Actions](.github/workflows/ci.yml) runs checks on pull requests, pushes to main, a weekly schedule, manual runs and release tags. [Dependabot](.github/dependabot.yml) checks Go modules and GitHub Actions weekly and groups minor and patch releases that are at least seven days old. Security updates are exempt from the cooldown. See [the release guide](docs/releasing.md) for GPG signatures, dependency inventories, GitHub build provenance and OpenTofu registration.
 
 The acceptance suite creates a separate network-isolated instance for each CLI, seeds a synthetic account and keys, and uses a loopback relay over Docker exec. It exercises all ten managed types, imports by ID or identity for every resource, updates, secret version changes, drift correction, clean plans and destroy. It scans CLI output, saved plan entries and state for fixture secrets. Only the disposable database has higher API quotas. The suite verifies remote deletion before removing the container.
 
