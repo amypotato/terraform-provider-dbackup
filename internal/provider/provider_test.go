@@ -158,7 +158,10 @@ func TestJobDisappearance(t *testing.T) {
 	}{
 		{200, "[]", true}, {200, "[{}]", false}, {200, "null", false}, {200, "{}", false}, {401, "[]", false}, {403, "[]", false}, {404, "[]", false},
 	} {
-		c := testAPI(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tc.status); io.WriteString(w, tc.raw) })
+		c := testAPI(t, func(w http.ResponseWriter, _ *http.Request) {
+			w.WriteHeader(tc.status)
+			_, _ = io.WriteString(w, tc.raw)
+		})
 		err := readJob(t.Context(), c, &jobState{ID: str("job")})
 		if err == nil || errors.Is(err, client.ErrAbsent) != tc.absent {
 			t.Errorf("response %d %q: %v", tc.status, tc.raw, err)
@@ -223,7 +226,7 @@ func TestExistingMembershipIsNotAdopted(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("unexpected write: %s", r.Method)
 		}
-		io.WriteString(w, `{"data":{"members":[{"id":"user","group":{"id":"g"}}]}}`)
+		_, _ = io.WriteString(w, `{"data":{"members":[{"id":"user","group":{"id":"g"}}]}}`)
 	})
 	m := member().(*managed[memberState])
 	_, e := m.save(t.Context(), c, &memberState{Tenant: str("t"), User: str("user"), Group: str("other")}, nil, nil)

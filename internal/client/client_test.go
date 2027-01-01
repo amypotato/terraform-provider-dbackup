@@ -45,10 +45,10 @@ func TestGeneratedTransport(t *testing.T) {
 		}
 		if count.Add(1) <= 2 || r.Method == "POST" {
 			w.Header().Set("Retry-After", "0")
-			http.Error(w, "test-secret", 429)
+			http.Error(w, "test-secret", http.StatusTooManyRequests)
 			return
 		}
-		io.WriteString(w, `[{"id":"a","name":"orders"}]`)
+		_, _ = io.WriteString(w, `[{"id":"a","name":"orders"}]`)
 	})
 	rows, err := Decode[[]Ref](c.ListJobs(t.Context()))
 	if err != nil || len(rows) != 1 || rows[0].ID != "a" || count.Load() != 3 {

@@ -42,7 +42,8 @@ func New(endpoint, key, version string) (*Client, error) {
 		path.Clean(u.Path) != u.Path || !strings.HasSuffix(u.Path, "/api") {
 		return nil, errors.New("set endpoint to the instance API URL ending in /api, without credentials, query or fragment")
 	}
-	if u.Scheme != "https" && !(u.Scheme == "http" && (net.ParseIP(u.Hostname()).IsLoopback() || u.Hostname() == "localhost")) {
+	localHTTP := u.Scheme == "http" && (net.ParseIP(u.Hostname()).IsLoopback() || u.Hostname() == "localhost")
+	if u.Scheme != "https" && !localHTTP {
 		return nil, errors.New("use HTTPS for DBackup (HTTP is limited to loopback)")
 	}
 	if strings.TrimSpace(key) == "" || strings.ContainsAny(key, " \t\r\n") {
@@ -88,7 +89,7 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 			}
 			delay = time.Duration(secs) * time.Second
 		}
-		r.Body.Close()
+		_ = r.Body.Close() // Discard the failed response before retrying.
 		select {
 		case <-req.Context().Done():
 			return nil, req.Context().Err()
@@ -136,7 +137,7 @@ func Decode[T any](r *http.Response, err error) (T, error) {
 		}
 		return zero, errors.New("DBackup request failed. Check connectivity, TLS and timeout. After an interrupted write, check the instance before retrying and import any created object")
 	}
-	defer r.Body.Close()
+	defer func() { _ = r.Body.Close() }()
 	const maxResponse = 32 << 20
 	raw, e := io.ReadAll(io.LimitReader(r.Body, maxResponse+1))
 	if e != nil {

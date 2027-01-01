@@ -57,7 +57,7 @@ func TestAdapterSecretRotation(t *testing.T) {
 				if ok != tc.wantSecret || ok && value != "new-secret" || payload.Config["host"] != "new.invalid" {
 					t.Error("wrong config or secret rotation")
 				}
-				io.WriteString(w, `{"success":true}`)
+				_, _ = io.WriteString(w, `{"success":true}`)
 			})
 			if id, err := adapter.save(ctx, c, &plan, &prior, &cfg); err != nil || id != "db" {
 				t.Fatalf("save: %q, %v", id, err)
@@ -74,7 +74,7 @@ func TestShareChecksSavedRecipients(t *testing.T) {
 		if r.Method != "GET" {
 			t.Errorf("stale plan sent %s", r.Method)
 		}
-		io.WriteString(w, `{"data":{"configId":"channel","kind":"channel","shared":true,"reach":{"beyond":false},"settings":{"tenantIds":["first","new"]}}}`)
+		_, _ = io.WriteString(w, `{"data":{"configId":"channel","kind":"channel","shared":true,"reach":{"beyond":false},"settings":{"tenantIds":["first","new"]}}}`)
 	})
 	_, updateErr := m.save(ctx, c, &old, &old, nil)
 	for op, err := range map[string]error{"update": updateErr, "destroy": m.remove(ctx, c, &old)} {
@@ -108,7 +108,7 @@ func TestDeleteConfirmation(t *testing.T) {
 					w.WriteHeader(404)
 				case "GET /api/tenants/t/members":
 					w.WriteHeader(tc.status)
-					io.WriteString(w, tc.body)
+					_, _ = io.WriteString(w, tc.body)
 				default:
 					t.Errorf("unexpected request: %s %s", r.Method, r.URL.Path)
 				}
@@ -135,7 +135,7 @@ func TestAdapterRefreshFiltersRolesAndSecrets(t *testing.T) {
 		if r.URL.Query().Get("type") != "storage" || r.URL.Query().Get("role") != "SOURCE" {
 			t.Error("wrong role filter")
 		}
-		io.WriteString(w, `[
+		_, _ = io.WriteString(w, `[
  {"id":"other","name":"untouched","type":"storage","adapterId":"sftp","storageRole":"DESTINATION"},
  {"id":"files","name":"files","type":"storage","adapterId":"sftp","storageRole":"SOURCE","config":"{\"port\":22,\"password\":\"canary\",\"privateKey\":\"canary\"}"}
  ]`)
