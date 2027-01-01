@@ -55,7 +55,7 @@ Enable the [dependency graph](https://docs.github.com/en/code-security/concepts/
 
 ## Rehearse locally
 
-Use Go 1.27, golangci-lint v2.16.0, GoReleaser v2.20.7 and [Syft v1.58.0](https://github.com/anchore/syft/releases/tag/v1.58.0) to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform. The signing test uses GnuPG and OpenSSL with disposable keys.
+Use the latest Go 1.27 patch (currently 1.27.5), golangci-lint v2.16.0, GoReleaser v2.20.7 and [Syft v1.58.0](https://github.com/anchore/syft/releases/tag/v1.58.0) to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform. The signing test uses GnuPG and OpenSSL with disposable keys.
 
 ```sh
 make lint
