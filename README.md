@@ -126,6 +126,10 @@ The acceptance suite creates a separate network-isolated instance for each CLI, 
 
 **POC limits.** These tests use paused jobs and dummy endpoints. They do not prove backup execution, restore, retention of real files, delivery, or remote login after rotation. The CLI tests cover representative adapters and all sixteen lookups. A metadata-only vault fixture verifies job profile linkage without testing encryption. The [discovery suite](discovery/README.md) separately exercised all ten notification adapter types over HTTP. Some reads filter complete collections, so large fleets can hit rate limits. Invitations, manual database assignments, scheduled system tasks, one-off runs, restore and purge are outside this build. Review the [upstream specification license](internal/client/api/LICENSE) before distribution.
 
+## Security
+
+Follow the [private reporting instructions](SECURITY.md) for suspected vulnerabilities or unexpected exposure of backup data.
+
 ## License
 
 Original project code is provided under the [MIT License](LICENSE), using the [GitHub MIT template](https://api.github.com/licenses/mit). The [DBackup API definition](internal/client/api/README.md) retains its upstream [GPL-3.0 license](internal/client/api/LICENSE). Third-party materials retain their own licenses.

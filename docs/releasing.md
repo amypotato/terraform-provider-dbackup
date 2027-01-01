@@ -4,7 +4,7 @@ A version tag runs [the release workflow](../.github/workflows/release.yml). It 
 
 ## One-time setup
 
-1. For the OpenTofu Registry, use a public GitHub repository named `OWNER/terraform-provider-dbackup`. The workflow uses the lower-case GitHub owner as the release namespace. The `local/dbackup` examples remain usable with the development mirror.
+1. For the OpenTofu Registry, use a public GitHub repository named `OWNER/terraform-provider-dbackup`. The workflow uses the lower-case GitHub owner as the release namespace. The `local/dbackup` examples remain usable with the development mirror. Enable [private vulnerability reporting](https://docs.github.com/en/code-security/security-advisories/working-with-repository-security-advisories/configuring-private-vulnerability-reporting-for-a-repository) and confirm the reporting option in [the security policy](../SECURITY.md) is available.
 2. Review distribution rights before publishing. The vendored [DBackup API definition](../internal/client/api/README.md) includes its upstream GPL-3.0 notice. The project’s [MIT license](../LICENSE) covers original work. Keep both licenses in the packages.
 3. Restrict creation of `v*` tags to trusted maintainers. Create a GitHub Actions environment named `release`, restrict deployments to matching tags and configure required reviewers where available. Verify the tagged commit before approving a release.
 4. Use a dedicated passphrase-protected GPG signing key and configure the following values in that environment. Keep the private key out of the repository, workflow logs and registry forms.
