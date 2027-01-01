@@ -4,6 +4,7 @@
 
 ### Added
 
+- CI installs and exercises the packaged provider on Linux, macOS and Windows for AMD64 and ARM64. Tagged releases publish the tested archives.
 - Tagged releases include per-platform SPDX dependency inventories, GPG-signed checksums and [verifiable build provenance](docs/releasing.md#build-provenance) for packages and binaries.
 - Manage paused or scheduled database, directory and combined backup jobs. Configure destinations in upload order, retention policies, encryption profile references and notifications.
 - Manage database sources, directory sources, storage destinations, notification channels and saved credentials. Rotate secrets using write-only arguments and version counters.
