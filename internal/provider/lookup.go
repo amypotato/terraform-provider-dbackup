@@ -127,7 +127,7 @@ func detailLookup[T any](name string, extra map[string]schema.Attribute,
 }
 
 func lookups() []func() datasource.DataSource {
-	var list []func() datasource.DataSource
+	list := templateLookups()
 	add := func(name string, fn func(context.Context, *client.Client) ([]client.Ref, error)) {
 		list = append(list, detailLookup(name, nil, fn, func(r client.Ref) client.Ref { return r }, nil))
 	}
@@ -146,8 +146,6 @@ func lookups() []func() datasource.DataSource {
 		return client.Decode[[]client.Ref](c.ListJobs(ctx))
 	})
 	for _, s := range []struct{ name, route, field string }{
-		{"retention_policy", "templates", "retention"}, {"naming_template", "templates", "naming"}, {"schedule_preset", "templates", "schedules"},
-		{"notification_template", "templates", "notifications"}, {"exclude_pattern_preset", "templates", "excludes"},
 		{"encryption_profile", "vault/keys", "keys"}, {"api_key", "api-keys", "keys"}, {"user", "users", "users"}, {"group", "groups", "groups"},
 	} {
 		add(s.name, func(ctx context.Context, c *client.Client) ([]client.Ref, error) {

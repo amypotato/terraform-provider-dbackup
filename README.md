@@ -55,7 +55,7 @@ The [data sources](docs/reference.md#data-sources) include `dbackup_health`, `db
 - Read cached inventory with `dbackup_database_catalog`. For coverage checks require `coverage_available`, a recent `last_read_at`, no `last_read_failed` and an empty `uncovered_database_names`. Use `dbackup_live_databases` separately to compare against live names during refresh.
 - SSH connections expose saved `ssh_host_key` metadata. Check `applies_to_endpoint` and compare `fingerprint` with an independently verified value. A saved pin cannot confirm what the server presents now. The lookup never connects or accepts a key.
 - Existing connections, credentials, jobs and tenants have corresponding lookups. A provided connection can be referenced by a recipient.
-- The five template types require `templates:read`. You can attach them to a job. Template definition changes are available through UI server actions only in the tested release.
+- The five template types require `templates:read`. Lookups return retention counts, naming patterns, cron schedules, exclusion settings and notification bindings. For example, check `contains(data.dbackup_notification_template.alerts.events_by_channel[channel_id], "FAILED")`. You can attach templates to a job. Template definition changes are available through UI server actions only in the tested release.
 - Encryption profiles, API key metadata, users and groups use `vault:read`, `api-keys:read`, `users:read` and `groups:read` respectively.
 
 A bearer key cannot act as a platform-admin session. Configure host-local connections in the UI and reference their IDs where allowed. This provider never signs in with a browser session, issues API keys or retrieves decrypted credentials.
