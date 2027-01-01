@@ -12,6 +12,10 @@
 - Look up existing objects by exact name or ID with [16 data sources](docs/reference.md#data-sources), including read-only templates and encryption profiles.
 - Import all ten resource types by ID. Terraform 1.12 and newer also support identity-based import. Review the first plan for local rotation counters and sharing consent.
 
+### Changed
+
+- Connections now validate public adapter settings before writes. Check required storage fields, HTTP endpoints, ports and channel options if a previously accepted configuration fails validation. Redis and Valkey database indexes are sent as numbers.
+
 ### Fixed
 
 - Refresh now preserves the resource identity required by the provider framework when an object disappears outside the provider. This allows OpenTofu and Terraform 1.11 to plan its recreation.

@@ -132,7 +132,10 @@ func options(s *adapterState) (body, error) {
 				return nil, fmt.Errorf("%s requires true or false", k)
 			}
 			b[k] = v == "true"
-		case slices.Contains(numericOptions, k) || k == "priority" && s.Adapter.ValueString() != "pushover":
+		case k == "priority" && !known(s.Adapter):
+			continue
+		case slices.Contains(numericOptions, k) || k == "priority" && s.Adapter.ValueString() != "pushover" ||
+			k == "database" && (s.Adapter.ValueString() == "redis" || s.Adapter.ValueString() == "valkey"):
 			n, e := strconv.Atoi(v)
 			if e != nil || strconv.Itoa(n) != v {
 				return nil, fmt.Errorf("%s requires a decimal integer", k)
@@ -171,7 +174,7 @@ func validateAdapter(_ context.Context, s *adapterState) error {
 	if value := s.Config.Elements()[mode]; mode != "" && opts[mode] != "ssh" && (value == nil || !value.IsUnknown()) {
 		return fmt.Errorf("local access requires a platform-admin session. Configure %s for SSH or reference an existing adapter", mode)
 	}
-	return nil
+	return validateSettings(s, opts)
 }
 
 func (a connectionKind) resource() resource.Resource {
