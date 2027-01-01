@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema/int64default"
@@ -27,7 +28,7 @@ func tenant() resource.Resource {
 	return &managed[tenantState]{name: "tenant", description: "A customer tenant. Requires a home-tenant key. Never forces deletion of a populated tenant.", attrs: attributes{
 		"name":                  textAttr("Tenant name.", true, false),
 		"shares_with_customers": flagAttr("Allow this tenant to share connections.", false),
-	}, save: func(ctx context.Context, c *conn, p, old, _ *tenantState) (string, error) {
+	}, save: func(ctx context.Context, c *client.Client, p, old, _ *tenantState) (string, error) {
 		b := body{"name": p.Name.ValueString(), "sharesWithCustomers": p.Shares.ValueBool()}
 		if old == nil {
 			return client.Created(c.CreateTenantWithBody(ctx, client.JSON, b.Reader()))
@@ -40,7 +41,7 @@ func tenant() resource.Resource {
 			delete(b, "name")
 		}
 		return id, client.Done(c.UpdateTenantWithBody(ctx, id, client.JSON, b.Reader()))
-	}, read: func(ctx context.Context, c *conn, s *tenantState) error {
+	}, read: func(ctx context.Context, c *client.Client, s *tenantState) error {
 		id := s.ID.ValueString()
 		if id == "default" {
 			return errors.New("the home tenant cannot be managed as a customer tenant")
@@ -61,7 +62,7 @@ func tenant() resource.Resource {
 		s.Name = str(r.Data.Name)
 		s.Shares = types.BoolValue(r.Data.SharesWithCustomers)
 		return nil
-	}, remove: func(ctx context.Context, c *conn, s *tenantState) error {
+	}, remove: func(ctx context.Context, c *client.Client, s *tenantState) error {
 		if s.ID.ValueString() == "default" {
 			return errors.New("cannot delete home tenant")
 		}
@@ -81,7 +82,7 @@ func member() resource.Resource {
 		"tenant_id": idAttr("Tenant ID.", true, true),
 		"user_id":   idAttr("Existing account ID.", true, true),
 		"group_id":  idAttr("Group within the tenant.", true, false),
-	}, save: func(ctx context.Context, c *conn, p, old, _ *memberState) (string, error) {
+	}, save: func(ctx context.Context, c *client.Client, p, old, _ *memberState) (string, error) {
 		tenant, user := p.Tenant.ValueString(), p.User.ValueString()
 		b := body{"groupId": p.Group.ValueString()}
 		if old == nil {
@@ -97,8 +98,9 @@ func member() resource.Resource {
 			return tenant + "/" + user, client.Done(c.AddTenantMemberWithBody(ctx, tenant, client.JSON, b.Reader()))
 		}
 		return old.ID.ValueString(), client.Done(c.UpdateTenantMemberWithBody(ctx, tenant, user, client.JSON, b.Reader()))
-	}, read: readMember, remove: func(ctx context.Context, c *conn, s *memberState) error {
-		return client.Done(c.RemoveTenantMember(ctx, s.Tenant.ValueString(), s.User.ValueString()))
+	}, read: readMember, remove: func(ctx context.Context, c *client.Client, s *memberState) error {
+		tenant, user, _ := strings.Cut(s.ID.ValueString(), "/")
+		return client.Done(c.RemoveTenantMember(ctx, tenant, user))
 	}}
 }
 
@@ -116,7 +118,7 @@ func rule() resource.Resource {
 		"tenant_id": idAttr("Receiving tenant.", true, true),
 		"pattern":   textAttr("Database name pattern, e.g. shop_*.", true, true),
 		"priority":  schema.Int64Attribute{Description: "Rule priority from -1000 to 1000.", Computed: true, Optional: true, Default: int64default.StaticInt64(0), Validators: []validator.Int64{int64validator.Between(-1000, 1000)}, PlanModifiers: []planmodifier.Int64{int64planmodifier.RequiresReplace()}},
-	}, save: func(ctx context.Context, c *conn, p, old, _ *ruleState) (string, error) {
+	}, save: func(ctx context.Context, c *client.Client, p, old, _ *ruleState) (string, error) {
 		if old != nil {
 			return "", errors.New("assignment rules require replacement")
 		}
@@ -124,7 +126,7 @@ func rule() resource.Resource {
 		b := body{"pattern": p.Pattern.ValueString(), "priority": p.Priority.ValueInt64(), "tenantId": p.Tenant.ValueString()}
 		id, e := client.Created(c.AddAssignmentRuleWithBody(ctx, src, client.JSON, b.Reader()))
 		return src + "/" + id, e
-	}, read: func(ctx context.Context, c *conn, s *ruleState) error {
+	}, read: func(ctx context.Context, c *client.Client, s *ruleState) error {
 		src, id, _ := strings.Cut(s.ID.ValueString(), "/")
 		r, e := client.Decode[client.Envelope[[]struct {
 			ID, TenantID, Pattern string
@@ -153,7 +155,7 @@ func rule() resource.Resource {
 			}
 		}
 		return client.ErrAbsent
-	}, remove: func(ctx context.Context, c *conn, s *ruleState) error {
+	}, remove: func(ctx context.Context, c *client.Client, s *ruleState) error {
 		src, id, _ := strings.Cut(s.ID.ValueString(), "/")
 		return client.Done(c.RemoveAssignmentRule(ctx, src, id))
 	}}
@@ -172,7 +174,7 @@ type shareState struct {
 type shareView struct {
 	ConfigID, Kind        string
 	Email, CleanupPending bool
-	Reach                 struct{ Beyond bool }
+	Reach                 struct{ Beyond *bool }
 	Shared                *bool
 	Settings              struct {
 		TenantIDs                                []string
@@ -180,21 +182,43 @@ type shareView struct {
 	}
 }
 
-func getShare(ctx context.Context, c *conn, id string) (shareView, error) {
+func getShare(ctx context.Context, c *client.Client, id string) (shareView, error) {
 	r, e := client.Decode[client.Envelope[shareView]](c.GetConnectionShare(ctx, id))
-	if e == nil && (r.Data.ConfigID != id || r.Data.Shared == nil) {
-		e = errors.New("invalid share response")
+	if e != nil {
+		return shareView{}, e
 	}
-	if e == nil && (r.Data.Reach.Beyond || r.Data.CleanupPending) {
+	v := r.Data
+	if v.ConfigID != id || v.Shared == nil || v.Reach.Beyond == nil || v.Settings.TenantIDs == nil || (v.Kind != "channel" && v.Kind != "destination") {
+		return shareView{}, errors.New("incomplete share response")
+	}
+	if *v.Reach.Beyond || v.CleanupPending {
 		return shareView{}, errors.New("share has recipients outside this key's reach or pending cleanup. Resolve this in DBackup first")
 	}
-	return r.Data, e
+	if *v.Shared && v.Settings.AllTenants == (len(v.Settings.TenantIDs) > 0) {
+		return shareView{}, errors.New("inconsistent sharing recipients")
+	}
+	for _, tenant := range v.Settings.TenantIDs {
+		if !client.ValidID(tenant) {
+			return shareView{}, errors.New("invalid sharing recipient")
+		}
+	}
+	return v, nil
+}
+
+// Recheck the recipients before sending confirmation. A saved plan may be old.
+func (v shareView) checkRecipients(ctx context.Context, prior *shareState) error {
+	var diags diag.Diagnostics
+	tenants := textSet(ctx, &diags, v.Settings.TenantIDs)
+	if diags.HasError() || !*v.Shared || v.Settings.AllTenants != prior.All.ValueBool() || !tenants.Equal(prior.Tenants) {
+		return errors.New("sharing recipients changed after planning. Review a new plan before applying")
+	}
+	return nil
 }
 
 func share() resource.Resource {
 	return &managed[shareState]{name: "connection_share", description: "Exclusive sharing policy for one channel or destination. Removing a destination share can delete customer backups.", attrs: attributes{
 		"adapter_id":     idAttr("Owned connection ID.", true, true),
-		"tenant_ids":     stringSet("Recipient tenant IDs."),
+		"tenant_ids":     idSet("Recipient tenant IDs."),
 		"all_tenants":    flagAttr("Share with all current and future tenants.", false),
 		"encrypted_only": flagAttr("Require encryption on a shared destination.", false),
 		"own_recipients": flagAttr("Allow recipients on shared email channels.", false),
@@ -204,7 +228,7 @@ func share() resource.Resource {
 			return errors.New("select exactly one of tenant_ids or all_tenants = true")
 		}
 		return nil
-	}, save: func(ctx context.Context, c *conn, p, old, _ *shareState) (string, error) {
+	}, save: func(ctx context.Context, c *client.Client, p, old, _ *shareState) (string, error) {
 		id := p.Adapter.ValueString()
 		v, e := getShare(ctx, c, id)
 		if e != nil {
@@ -213,15 +237,24 @@ func share() resource.Resource {
 		if old == nil && *v.Shared {
 			return "", errors.New("connection is already shared. Import its policy before making changes")
 		}
+		if old != nil {
+			if err := v.checkRecipients(ctx, old); err != nil {
+				return "", err
+			}
+		}
 		if p.Own.ValueBool() && !v.Email {
 			return "", errors.New("own_recipients is only supported for email")
 		}
 		if p.Encrypted.ValueBool() && v.Kind != "destination" {
 			return "", errors.New("encrypted_only requires a destination")
 		}
-		b := body{"allTenants": p.All.ValueBool(), "tenantIds": stringsOf(p.Tenants), "ownRecipients": p.Own.ValueBool(), "encryptedOnly": p.Encrypted.ValueBool(), "confirmed": p.Allow.ValueBool()}
+		b := body{
+			"allTenants": p.All.ValueBool(), "tenantIds": stringsOf(p.Tenants),
+			"ownRecipients": p.Own.ValueBool(), "encryptedOnly": p.Encrypted.ValueBool(),
+			"confirmed": old != nil && p.Allow.ValueBool(),
+		}
 		return id, client.Done(c.ShareConnectionWithBody(ctx, id, client.JSON, b.Reader()))
-	}, read: func(ctx context.Context, c *conn, s *shareState) error {
+	}, read: func(ctx context.Context, c *client.Client, s *shareState) error {
 		v, e := getShare(ctx, c, s.ID.ValueString())
 		if e != nil {
 			return e
@@ -230,7 +263,11 @@ func share() resource.Resource {
 			return client.ErrAbsent
 		}
 		s.Adapter = s.ID
-		s.Tenants = textSet(ctx, v.Settings.TenantIDs)
+		var diags diag.Diagnostics
+		s.Tenants = textSet(ctx, &diags, v.Settings.TenantIDs)
+		if diags.HasError() {
+			return errors.New("cannot map sharing recipients")
+		}
 		s.All = types.BoolValue(v.Settings.AllTenants)
 		s.Encrypted = types.BoolValue(v.Settings.EncryptedOnly)
 		s.Own = types.BoolValue(v.Settings.OwnRecipients)
@@ -238,16 +275,26 @@ func share() resource.Resource {
 			s.Allow = types.BoolValue(false)
 		}
 		return nil
-	}, remove: func(ctx context.Context, c *conn, s *shareState) error {
+	}, remove: func(ctx context.Context, c *client.Client, s *shareState) error {
 		if !s.Allow.ValueBool() {
 			return errors.New("unsharing can delete customer backups. Review the impact and apply allow_unshare = true before destroying")
+		}
+		v, err := getShare(ctx, c, s.ID.ValueString())
+		if err != nil {
+			return err
+		}
+		if !*v.Shared {
+			return nil
+		}
+		if err := v.checkRecipients(ctx, s); err != nil {
+			return err
 		}
 		b := body{"allTenants": false, "tenantIds": []string{}, "confirmed": true}
 		return client.Done(c.ShareConnectionWithBody(ctx, s.ID.ValueString(), client.JSON, b.Reader()))
 	}}
 }
 
-func readMember(ctx context.Context, c *conn, s *memberState) error {
+func readMember(ctx context.Context, c *client.Client, s *memberState) error {
 	tenant, user, _ := strings.Cut(s.ID.ValueString(), "/")
 	r, e := client.Decode[client.Envelope[struct {
 		Members []struct {

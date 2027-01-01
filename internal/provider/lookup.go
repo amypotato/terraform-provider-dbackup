@@ -7,12 +7,19 @@ import (
 	"fmt"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/datasourcevalidator"
+	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
 	"github.com/hashicorp/terraform-plugin-framework/datasource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/path"
+	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
 	"github.com/hashicorp/terraform-plugin-framework/types"
 
 	"terraform-provider-dbackup/internal/client"
+)
+
+var (
+	_ datasource.DataSourceWithConfigure        = (*lookup)(nil)
+	_ datasource.DataSourceWithConfigValidators = (*lookup)(nil)
 )
 
 type lookupState struct {
@@ -22,8 +29,8 @@ type lookupState struct {
 
 type lookup struct {
 	name string
-	list func(context.Context, *conn) ([]client.Ref, error)
-	c    *conn
+	list func(context.Context, *client.Client) ([]client.Ref, error)
+	c    *client.Client
 }
 
 func (d *lookup) Metadata(_ context.Context, q datasource.MetadataRequest, r *datasource.MetadataResponse) {
@@ -32,8 +39,8 @@ func (d *lookup) Metadata(_ context.Context, q datasource.MetadataRequest, r *da
 
 func (d *lookup) Schema(_ context.Context, _ datasource.SchemaRequest, r *datasource.SchemaResponse) {
 	r.Schema = schema.Schema{Description: "Find one " + d.name + " by ID or exact name within the key's scope.", Attributes: map[string]schema.Attribute{
-		"id":   schema.StringAttribute{Description: "Object ID.", Optional: true, Computed: true},
-		"name": schema.StringAttribute{Description: "Exact, case-sensitive name.", Optional: true, Computed: true},
+		"id":   schema.StringAttribute{Description: "Object ID.", Validators: []validator.String{idValidator{}}, Optional: true, Computed: true},
+		"name": schema.StringAttribute{Description: "Exact, case-sensitive name.", Validators: []validator.String{stringvalidator.LengthAtLeast(1)}, Optional: true, Computed: true},
 	}}
 }
 
@@ -42,15 +49,7 @@ func (d *lookup) ConfigValidators(context.Context) []datasource.ConfigValidator 
 }
 
 func (d *lookup) Configure(_ context.Context, q datasource.ConfigureRequest, r *datasource.ConfigureResponse) {
-	if q.ProviderData == nil {
-		return
-	}
-	c, ok := q.ProviderData.(*conn)
-	if !ok {
-		r.Diagnostics.AddError("Unexpected provider data", "Expected DBackup client.")
-		return
-	}
-	d.c = c
+	d.c = configuredClient(q.ProviderData, &r.Diagnostics)
 }
 
 func findRef(rows []client.Ref, q lookupState) (client.Ref, error) {
@@ -93,14 +92,12 @@ func (d *lookup) Read(ctx context.Context, q datasource.ReadRequest, r *datasour
 
 func lookups() []func() datasource.DataSource {
 	var list []func() datasource.DataSource
-	add := func(name string, fn func(context.Context, *conn) ([]client.Ref, error)) {
+	add := func(name string, fn func(context.Context, *client.Client) ([]client.Ref, error)) {
 		list = append(list, func() datasource.DataSource { return &lookup{name: name, list: fn} })
 	}
-	for _, a := range []struct{ name, kind, role string }{
-		{"source", "database", ""}, {"destination", "storage", "DESTINATION"}, {"directory_source", "storage", "SOURCE"}, {"notification_channel", "notification", ""},
-	} {
-		add(a.name, func(ctx context.Context, c *conn) ([]client.Ref, error) {
-			rows, e := listAdapters(ctx, c, a.kind, a.role)
+	for _, a := range connectionKinds {
+		add(a.name, func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
+			rows, e := a.list(ctx, c)
 			refs := make([]client.Ref, len(rows))
 			for i, v := range rows {
 				refs[i] = v.Ref
@@ -108,15 +105,15 @@ func lookups() []func() datasource.DataSource {
 			return refs, e
 		})
 	}
-	add("credential", func(ctx context.Context, c *conn) ([]client.Ref, error) {
+	add("credential", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListCredentialProfiles(ctx, nil))
 		return r.Data, e
 	})
-	add("tenant", func(ctx context.Context, c *conn) ([]client.Ref, error) {
+	add("tenant", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListTenants(ctx))
 		return r.Data, e
 	})
-	add("job", func(ctx context.Context, c *conn) ([]client.Ref, error) {
+	add("job", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 		return client.Decode[[]client.Ref](c.ListJobs(ctx))
 	})
 	for _, s := range []struct{ name, route, field string }{
@@ -124,7 +121,7 @@ func lookups() []func() datasource.DataSource {
 		{"notification_template", "templates", "notifications"}, {"exclude_pattern_preset", "templates", "excludes"},
 		{"encryption_profile", "vault/keys", "keys"}, {"api_key", "api-keys", "keys"}, {"user", "users", "users"}, {"group", "groups", "groups"},
 	} {
-		add(s.name, func(ctx context.Context, c *conn) ([]client.Ref, error) {
+		add(s.name, func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 			type model = client.Envelope[map[string]json.RawMessage]
 			var r model
 			var e error

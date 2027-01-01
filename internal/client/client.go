@@ -12,6 +12,7 @@ import (
 	"net"
 	"net/http"
 	"net/url"
+	"path"
 	"regexp"
 	"strconv"
 	"strings"
@@ -22,6 +23,8 @@ import (
 
 const JSON = "application/json"
 
+// Client uses the same authenticated transport for generated operations and
+// the small set of extra reads supported by this release.
 type Client struct {
 	*api.Client
 	origin       *url.URL
@@ -29,9 +32,14 @@ type Client struct {
 	http         *http.Client
 }
 
+var _ api.HttpRequestDoer = (*Client)(nil)
+
+// New validates the API endpoint and credentials without making any requests.
 func New(endpoint, key, version string) (*Client, error) {
 	u, err := url.Parse(strings.TrimRight(endpoint, "/"))
-	if err != nil || u.Hostname() == "" || u.User != nil || u.RawQuery != "" || u.ForceQuery || u.Fragment != "" || !strings.HasSuffix(u.Path, "/api") {
+	if err != nil || u.Hostname() == "" || u.User != nil ||
+		u.RawQuery != "" || u.ForceQuery || u.Fragment != "" ||
+		path.Clean(u.Path) != u.Path || !strings.HasSuffix(u.Path, "/api") {
 		return nil, errors.New("set endpoint to the instance API URL ending in /api, without credentials, query or fragment")
 	}
 	if u.Scheme != "https" && !(u.Scheme == "http" && (net.ParseIP(u.Hostname()).IsLoopback() || u.Hostname() == "localhost")) {
@@ -48,8 +56,13 @@ func New(endpoint, key, version string) (*Client, error) {
 
 // Do implements api.HttpRequestDoer. Retrying writes could duplicate resources.
 func (c *Client) Do(req *http.Request) (*http.Response, error) {
-	if req.URL.Scheme != c.origin.Scheme || req.URL.Host != c.origin.Host || !strings.HasPrefix(req.URL.Path, c.origin.Path+"/") {
+	if req.URL.Scheme != c.origin.Scheme || req.URL.Host != c.origin.Host || req.URL.User != nil || !strings.HasPrefix(path.Clean(req.URL.Path), c.origin.Path+"/") {
 		return nil, errors.New("refusing to send credentials outside configured API")
+	}
+	// Do not expose the bearer key to a caller that retains its request.
+	req = req.Clone(req.Context())
+	if req.Header == nil {
+		req.Header = make(http.Header)
 	}
 	req.Header.Set("Authorization", "Bearer "+c.token)
 	req.Header.Set("User-Agent", c.agent)
@@ -59,7 +72,12 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 		if err != nil {
 			return nil, err
 		}
-		if req.Method != "GET" || attempt == 2 || !(r.StatusCode == 429 || r.StatusCode == 502 || r.StatusCode == 503 || r.StatusCode == 504) {
+		if req.Method != http.MethodGet || attempt == 2 {
+			return r, nil
+		}
+		switch r.StatusCode {
+		case http.StatusTooManyRequests, http.StatusBadGateway, http.StatusServiceUnavailable, http.StatusGatewayTimeout:
+		default:
 			return r, nil
 		}
 		delay := time.Duration(1<<attempt) * time.Second
@@ -82,7 +100,7 @@ func (c *Client) Do(req *http.Request) (*http.Response, error) {
 // Extra is for fixed, provider-owned GET paths not present in the spec.
 func (c *Client) Extra(ctx context.Context, route string) (*http.Response, error) {
 	switch route {
-	case "templates", "vault/keys", "api-keys", "system/timezone":
+	case "templates", "vault/keys", "api-keys":
 	default:
 		return nil, errors.New("unknown extension route")
 	}
@@ -119,29 +137,16 @@ func Decode[T any](r *http.Response, err error) (T, error) {
 		return zero, errors.New("DBackup request failed. Check connectivity, TLS and timeout. After an interrupted write, check the instance before retrying and import any created object")
 	}
 	defer r.Body.Close()
-	raw, e := io.ReadAll(io.LimitReader(r.Body, 32<<20))
+	const maxResponse = 32 << 20
+	raw, e := io.ReadAll(io.LimitReader(r.Body, maxResponse+1))
 	if e != nil {
 		return zero, errors.New("could not read DBackup response")
 	}
+	if len(raw) > maxResponse {
+		return zero, errors.New("DBackup response exceeds 32 MiB")
+	}
 	if r.StatusCode < 200 || r.StatusCode >= 300 {
-		switch r.StatusCode {
-		case 401:
-			return zero, errors.New("DBackup 401: invalid or expired API key, or a session is required")
-		case 403:
-			return zero, errors.New("DBackup 403: check key grants, owner permissions and issuing tenant")
-		case 404:
-			return zero, Err404
-		case 409:
-			return zero, errors.New("DBackup 409: name conflict or dependent objects. Check existing resources before retrying")
-		case 429:
-			return zero, errors.New("DBackup 429: API rate limit reached. Retry later with reduced parallelism")
-		case 400, 422:
-			if bytes.Contains(bytes.ToLower(raw), []byte("platform admin")) {
-				return zero, errors.New("a platform-admin session is required for this mode. Reference an existing connection by ID")
-			}
-			return zero, fmt.Errorf("DBackup %d: invalid configuration. Check adapter fields, references and tenant restrictions", r.StatusCode)
-		}
-		return zero, fmt.Errorf("unexpected DBackup HTTP status %d", r.StatusCode)
+		return zero, statusError(r.StatusCode, raw)
 	}
 	if r.StatusCode == 204 {
 		if _, ok := any(zero).(struct{}); ok {
@@ -152,17 +157,53 @@ func Decode[T any](r *http.Response, err error) (T, error) {
 		Success *bool
 		Error   json.RawMessage
 	}
-	if json.Unmarshal(raw, &status) == nil && ((status.Success != nil && !*status.Success) || (len(status.Error) > 0 && string(status.Error) != "null")) {
-		return zero, errors.New("DBackup reported an application error")
+	raw = bytes.TrimSpace(raw)
+	if len(raw) > 0 && raw[0] == '{' {
+		if json.Unmarshal(raw, &status) != nil {
+			return zero, errors.New("unexpected DBackup response schema")
+		}
+		if (status.Success != nil && !*status.Success) || (len(status.Error) > 0 && string(status.Error) != "null") {
+			return zero, errors.New("DBackup reported an application error")
+		}
 	}
 	var result T
-	if len(raw) == 0 || bytes.Equal(bytes.TrimSpace(raw), []byte("null")) || json.Unmarshal(raw, &result) != nil {
+	if len(raw) == 0 || bytes.Equal(raw, []byte("null")) || json.Unmarshal(raw, &result) != nil {
 		return zero, errors.New("unexpected DBackup response schema")
 	}
 	return result, nil
 }
 
-func Done(r *http.Response, err error) error { _, e := Decode[struct{}](r, err); return e }
+func statusError(status int, raw []byte) error {
+	switch status {
+	case 401:
+		return errors.New("DBackup 401: invalid or expired API key, or a session is required")
+	case 403:
+		return errors.New("DBackup 403: check key grants, owner permissions and issuing tenant")
+	case 404:
+		return Err404
+	case 409:
+		return errors.New("DBackup 409: name conflict or dependent objects. Check existing resources before retrying")
+	case 429:
+		return errors.New("DBackup 429: API rate limit reached. Retry later with reduced parallelism")
+	case 400, 422:
+		if bytes.Contains(raw, []byte("another address")) {
+			return errors.New("connection address changed. Supply the new secrets and increment secrets_wo_version or choose a saved credential")
+		}
+		if bytes.Contains(bytes.ToLower(raw), []byte("platform admin")) {
+			return errors.New("a platform-admin session is required for this mode. Reference an existing connection by ID")
+		}
+		return fmt.Errorf("DBackup %d: invalid configuration. Check adapter fields, references and tenant restrictions", status)
+	}
+	return fmt.Errorf("unexpected DBackup HTTP status %d", status)
+}
+
+// Done checks a mutation response that has no additional state to read.
+func Done(r *http.Response, err error) error {
+	_, err = Decode[struct{}](r, err)
+	return err
+}
+
+// Created handles both response shapes returned by DBackup create routes.
 func Created(r *http.Response, err error) (string, error) {
 	v, e := Decode[struct {
 		Ref

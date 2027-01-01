@@ -64,6 +64,13 @@ func stringSet(desc string) schema.SetAttribute {
 	return schema.SetAttribute{Description: desc, Optional: true, ElementType: types.StringType, Validators: []validator.Set{setvalidator.SizeAtLeast(1), setvalidator.ValueStringsAre(stringvalidator.LengthAtLeast(1))}}
 }
 
+func idSet(desc string) schema.SetAttribute {
+	return schema.SetAttribute{
+		Description: desc, Optional: true, ElementType: types.StringType,
+		Validators: []validator.Set{setvalidator.SizeAtLeast(1), setvalidator.ValueStringsAre(idValidator{element: true})},
+	}
+}
+
 func nonemptyList() []validator.List { return []validator.List{listvalidator.SizeAtLeast(1)} }
 func destinations() schema.ListNestedAttribute {
 	return schema.ListNestedAttribute{Required: true, Description: "Storage destinations in upload order.", Validators: nonemptyList(), NestedObject: schema.NestedAttributeObject{Attributes: attributes{
@@ -78,7 +85,7 @@ func folders() schema.ListNestedAttribute {
 		"path":               schema.StringAttribute{Required: true, Description: "Directory relative to the source."},
 		"stop_containers":    flagAttr("Allow stopping containers when backing up a Docker volume.", false),
 		"exclude_patterns":   stringSet("File exclusion patterns."),
-		"exclude_preset_ids": stringSet("Existing exclusion preset IDs."),
+		"exclude_preset_ids": idSet("Existing exclusion preset IDs."),
 	}}}
 }
 
@@ -110,10 +117,10 @@ func job() resource.Resource {
 		"all_databases":             flagAttr("Include every database, including future databases.", false),
 		"destinations":              destinations(),
 		"folders":                   folders(),
-		"notification_ids":          stringSet("Direct notification channels. Conflicts with notification templates."),
-		"notification_template_ids": schema.ListAttribute{Description: "Notification template IDs in priority order.", Optional: true, ElementType: types.StringType, Validators: []validator.List{listvalidator.SizeAtLeast(1), listvalidator.UniqueValues()}},
+		"notification_ids":          idSet("Direct notification channels. Conflicts with notification templates."),
+		"notification_template_ids": schema.ListAttribute{Description: "Notification template IDs in priority order.", Optional: true, ElementType: types.StringType, Validators: []validator.List{listvalidator.SizeAtLeast(1), listvalidator.UniqueValues(), listvalidator.ValueStringsAre(idValidator{element: true})}},
 		"notification_events":       schema.StringAttribute{Description: "Direct channel events, e.g. FAILED or PARTIAL|FAILED.", Optional: true, Computed: true, Default: stringdefault.StaticString("ALWAYS"), Validators: []validator.String{stringvalidator.RegexMatches(regexp.MustCompile(`^(ALWAYS|SUCCESS_ONLY|FAILURE_ONLY|(SUCCESS|PARTIAL|FAILED)([|](SUCCESS|PARTIAL|FAILED))*)$`), "use ALWAYS or event names separated by |")}},
-	}, validate: validateJob, save: saveJob, read: readJob, remove: func(ctx context.Context, c *conn, s *jobState) error {
+	}, validate: validateJob, save: saveJob, read: readJob, remove: func(ctx context.Context, c *client.Client, s *jobState) error {
 		return client.Done(c.DeleteJob(ctx, s.ID.ValueString()))
 	}}
 }
@@ -258,7 +265,7 @@ func jobBody(ctx context.Context, p, old *jobState) (body, error) {
 	return b, nil
 }
 
-func saveJob(ctx context.Context, c *conn, p, old, _ *jobState) (string, error) {
+func saveJob(ctx context.Context, c *client.Client, p, old, _ *jobState) (string, error) {
 	if e := validateJob(ctx, p); e != nil {
 		return "", e
 	}
@@ -293,7 +300,7 @@ type remoteJob struct {
 	}
 }
 
-func readJob(ctx context.Context, c *conn, s *jobState) error {
+func readJob(ctx context.Context, c *client.Client, s *jobState) error {
 	jobs, e := client.Decode[[]remoteJob](c.ListJobs(ctx))
 	if e != nil {
 		return e
@@ -326,7 +333,8 @@ func readJob(ctx context.Context, c *conn, s *jobState) error {
 		if json.Unmarshal([]byte(j.Databases), &db) != nil || db == nil {
 			return errors.New("unexpected database selection")
 		}
-		s.Databases = textSet(ctx, db)
+		var diags diag.Diagnostics
+		s.Databases = textSet(ctx, &diags, db)
 		s.All = types.BoolValue(j.SourceID != "" && len(db) == 0)
 		for _, n := range j.Notifications {
 			ids = append(ids, n.ID)
@@ -337,8 +345,8 @@ func readJob(ctx context.Context, c *conn, s *jobState) error {
 		if len(ids) > 0 && len(templates) > 0 {
 			return errors.New("job links both channels and notification templates. Choose one delivery method in DBackup before managing this job")
 		}
-		s.Channels = textSet(ctx, ids)
-		s.Templates = textList(ctx, templates)
+		s.Channels = textSet(ctx, &diags, ids)
+		s.Templates = textList(ctx, &diags, templates)
 		ds := make([]destinationState, len(j.Destinations))
 		for i, d := range j.Destinations {
 			if d.ConfigID == "" || (d.RetentionPolicyID == "" && d.Retention != "" && d.Retention != "{}") {
@@ -346,7 +354,9 @@ func readJob(ctx context.Context, c *conn, s *jobState) error {
 			}
 			ds[i] = destinationState{str(d.ConfigID), str(d.RetentionPolicyID)}
 		}
-		var diags diag.Diagnostics
+		if diags.HasError() {
+			return errors.New("cannot map job selection or notification fields")
+		}
 		s.Destinations, diags = types.ListValueFrom(ctx, destinations().GetType().(types.ListType).ElemType, ds)
 		if diags.HasError() {
 			return errors.New("cannot map job destinations")
@@ -356,7 +366,15 @@ func readJob(ctx context.Context, c *conn, s *jobState) error {
 		if len(j.Sources) > 0 {
 			fs := make([]folderState, len(j.Sources))
 			for i, f := range j.Sources {
-				fs[i] = folderState{str(f.ConfigID), types.StringValue(f.Path), textSet(ctx, f.ExcludePatterns), types.BoolValue(f.StopContainers), textSet(ctx, f.ExcludePatternPresetIDs)}
+				fs[i] = folderState{
+					Adapter: str(f.ConfigID), Path: types.StringValue(f.Path),
+					Exclude: textSet(ctx, &diags, f.ExcludePatterns),
+					Stop:    types.BoolValue(f.StopContainers),
+					Presets: textSet(ctx, &diags, f.ExcludePatternPresetIDs),
+				}
+			}
+			if diags.HasError() {
+				return errors.New("cannot map folder exclusions")
 			}
 			s.Folders, diags = types.ListValueFrom(ctx, ft, fs)
 			if diags.HasError() {

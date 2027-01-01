@@ -4,7 +4,6 @@ import (
 	"errors"
 	"io"
 	"net/http"
-	"net/http/httptest"
 	"reflect"
 	"testing"
 
@@ -15,6 +14,10 @@ import (
 
 	"terraform-provider-dbackup/internal/client"
 )
+
+func testSet(value string) types.Set {
+	return types.SetValueMust(types.StringType, []attr.Value{types.StringValue(value)})
+}
 
 func TestProtocolSchema(t *testing.T) {
 	srv := providerserver.NewProtocol6(New("test")())()
@@ -43,7 +46,7 @@ func TestProtocolSchema(t *testing.T) {
 
 func TestJobValidation(t *testing.T) {
 	ctx := t.Context()
-	s := jobState{Source: types.StringUnknown(), Databases: textSet(ctx, []string{"orders"}), Schedule: str("0 4 L * *")}
+	s := jobState{Source: types.StringUnknown(), Databases: testSet("orders"), Schedule: str("0 4 L * *")}
 	if err := validateJob(ctx, &s); err != nil {
 		t.Fatal(err)
 	}
@@ -52,15 +55,15 @@ func TestJobValidation(t *testing.T) {
 		"no source":       func(j *jobState) { j.Source = types.StringNull() },
 		"implicit all":    func(j *jobState) { j.Databases = types.SetNull(types.StringType) },
 		"empty selection": func(j *jobState) { j.Databases = types.SetValueMust(types.StringType, nil) },
-		"blank":           func(j *jobState) { j.Databases = textSet(ctx, []string{" "}) },
+		"blank":           func(j *jobState) { j.Databases = testSet(" ") },
 		"null": func(j *jobState) {
 			j.Databases = types.SetValueMust(types.StringType, []attr.Value{types.StringNull()})
 		},
 		"conflict": func(j *jobState) { j.All = types.BoolValue(true) },
 		"bad cron": func(j *jobState) { j.Schedule = str("60 3 * * *") },
 		"channels and templates": func(j *jobState) {
-			j.Channels = textSet(ctx, []string{"c"})
-			j.Templates = textList(ctx, []string{"t"})
+			j.Channels = testSet("c")
+			j.Templates = types.ListValueMust(types.StringType, []attr.Value{str("t")})
 		},
 		"duplicates": func(j *jobState) {
 			d := destinationState{Adapter: str("a")}
@@ -83,7 +86,7 @@ func TestPartialJobUpdate(t *testing.T) {
 		Destinations: types.ListNull(destinations().GetType().(types.ListType).ElemType),
 		Folders:      types.ListNull(folders().GetType().(types.ListType).ElemType),
 		Templates:    types.ListNull(types.StringType),
-		Source:       str("a"), Schedule: str("0 0 * * *"), Databases: textSet(ctx, []string{"orders"}), Channels: textSet(ctx, []string{"notice"})}
+		Source:       str("a"), Schedule: str("0 0 * * *"), Databases: testSet("orders"), Channels: testSet("notice")}
 	p := s
 	p.Schedule = str("15 3 * * *")
 	b, e := jobBody(ctx, &p, &s)
@@ -155,13 +158,8 @@ func TestJobDisappearance(t *testing.T) {
 	}{
 		{200, "[]", true}, {200, "[{}]", false}, {200, "null", false}, {200, "{}", false}, {401, "[]", false}, {403, "[]", false}, {404, "[]", false},
 	} {
-		srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tc.status); io.WriteString(w, tc.raw) }))
-		c, e := client.New(srv.URL+"/api", "test", "test")
-		if e != nil {
-			t.Fatal(e)
-		}
+		c := testAPI(t, func(w http.ResponseWriter, _ *http.Request) { w.WriteHeader(tc.status); io.WriteString(w, tc.raw) })
 		err := readJob(t.Context(), c, &jobState{ID: str("job")})
-		srv.Close()
 		if err == nil || errors.Is(err, client.ErrAbsent) != tc.absent {
 			t.Errorf("response %d %q: %v", tc.status, tc.raw, err)
 		}
@@ -188,20 +186,15 @@ func TestPlatformGuards(t *testing.T) {
 
 func TestAdvancedJobReadAndUpdate(t *testing.T) {
 	ctx := t.Context()
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	c := testAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		http.ServeFile(w, r, "testdata/job.json")
-	}))
-	defer srv.Close()
-	c, e := client.New(srv.URL+"/api", "test", "test")
-	if e != nil {
-		t.Fatal(e)
-	}
+	})
 	old := jobState{ID: str("job")}
 	if err := readJob(ctx, c, &old); err != nil {
 		t.Fatal(err)
 	}
 	if old.Encryption.ValueString() != "vault" || old.PG.ValueString() != "ZSTD:3" || !old.Hash.ValueBool() || old.Every.ValueInt64() != 10 ||
-		old.Mode.ValueString() != "INCREMENTAL" || !old.Templates.Equal(textList(ctx, []string{"alerts"})) {
+		old.Mode.ValueString() != "INCREMENTAL" || !old.Templates.Equal(types.ListValueMust(types.StringType, []attr.Value{str("alerts")})) {
 		t.Fatal("advanced fields lost on refresh")
 	}
 	p := old
@@ -226,20 +219,48 @@ func TestAdvancedJobReadAndUpdate(t *testing.T) {
 }
 
 func TestExistingMembershipIsNotAdopted(t *testing.T) {
-	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+	c := testAPI(t, func(w http.ResponseWriter, r *http.Request) {
 		if r.Method != "GET" {
 			t.Errorf("unexpected write: %s", r.Method)
 		}
 		io.WriteString(w, `{"data":{"members":[{"id":"user","group":{"id":"g"}}]}}`)
-	}))
-	defer srv.Close()
-	c, e := client.New(srv.URL+"/api", "test", "test")
-	if e != nil {
-		t.Fatal(e)
-	}
+	})
 	m := member().(*managed[memberState])
-	_, e = m.save(t.Context(), c, &memberState{Tenant: str("t"), User: str("user"), Group: str("other")}, nil, nil)
+	_, e := m.save(t.Context(), c, &memberState{Tenant: str("t"), User: str("user"), Group: str("other")}, nil, nil)
 	if e == nil {
 		t.Error("membership adopted")
+	}
+}
+
+func TestProviderConfiguration(t *testing.T) {
+	for _, tc := range []struct {
+		name, endpoint, key, config string
+		wantErr                     bool
+	}{
+		{"environment", "https://example.invalid/api", "test-key", `{}`, false},
+		{"explicit settings override environment", "bad endpoint", "bad key", `{"endpoint":"https://example.invalid/api","api_key":"explicit-key"}`, false},
+		{"explicit empty key", "https://example.invalid/api", "test-key", `{"api_key":""}`, true},
+		{"missing environment", "", "", `{}`, true},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			t.Setenv("DBACKUP_ENDPOINT", tc.endpoint)
+			t.Setenv("DBACKUP_API_KEY", tc.key)
+			server := providerserver.NewProtocol6(New("test")())()
+			resp, err := server.ConfigureProvider(t.Context(), &tfprotov6.ConfigureProviderRequest{
+				Config: &tfprotov6.DynamicValue{JSON: []byte(tc.config)},
+			})
+			if err != nil {
+				t.Fatal(err)
+			}
+			failed := false
+			for _, d := range resp.Diagnostics {
+				if d.Severity == tfprotov6.DiagnosticSeverityError {
+					failed = true
+				}
+			}
+			if failed != tc.wantErr {
+				t.Errorf("unexpected configuration diagnostics: %v", resp.Diagnostics)
+			}
+		})
 	}
 }

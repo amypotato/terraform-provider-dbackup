@@ -94,3 +94,46 @@ func TestResponses(t *testing.T) {
 		}
 	}
 }
+
+func TestRequestIsolation(t *testing.T) {
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		if r.URL.Path != "/prefix/api/jobs" || r.Header.Get("Authorization") != "Bearer test-secret" {
+			t.Error("unexpected request or missing bearer key")
+		}
+		w.WriteHeader(http.StatusNoContent)
+	})
+	for _, suffix := range []string{"/../other", "/%2e%2e/other", "/jobs"} {
+		req, err := http.NewRequestWithContext(t.Context(), http.MethodGet, c.origin.String()+suffix, nil)
+		if err != nil {
+			t.Fatal(err)
+		}
+		err = Done(c.Do(req))
+		if (err == nil) != (suffix == "/jobs") {
+			t.Errorf("%s: %v", suffix, err)
+		}
+		if len(req.Header) != 0 {
+			t.Error("original request headers changed")
+		}
+	}
+}
+
+func TestMalformedMutationResponse(t *testing.T) {
+	for _, raw := range []string{`{"success":"false"}`, `{"success":false}`, `{"error":"do not echo"}`, `null`, `<html>`} {
+		err := Done(&http.Response{StatusCode: 200, Body: io.NopCloser(strings.NewReader(raw))}, nil)
+		if err == nil || strings.Contains(err.Error(), "do not echo") {
+			t.Errorf("accepted or exposed invalid response: %v", err)
+		}
+	}
+}
+
+func TestReadRetryLimit(t *testing.T) {
+	var count atomic.Int32
+	c := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		count.Add(1)
+		w.Header().Set("Retry-After", "0")
+		w.WriteHeader(503)
+	})
+	if _, err := Decode[[]Ref](c.ListJobs(t.Context())); err == nil || count.Load() != 3 {
+		t.Fatalf("expected three attempts, got %d: %v", count.Load(), err)
+	}
+}

@@ -7,7 +7,7 @@ The provider builds on the [generated client](../internal/client/api/README.md).
 | Object | Read | Write behavior |
 |---|---|---|
 | Job | Filter `GET /jobs` by ID locally | POST the collection, PUT changed fields or DELETE the individual job |
-| Source, directory, destination or channel | Filter `GET /adapters` by type, storage role and ID | POST the collection. Updating a connection can send the full config. Adapter changes replace the connection |
+| Source, directory, destination or channel | Filter `GET /adapters` by type, storage role and ID | POST the collection. Edits send changed public settings as a complete map. Only a version change resubmits secrets. Adapter changes replace the connection |
 | Saved credential | `GET /credentials/{id}` | Create or rotate with write-only data. Refresh metadata only |
 | Customer tenant | `GET /tenants/{id}` | POST, PATCH and ordinary DELETE. A 404 can mean lost access |
 | Membership | `GET /tenants/{tenant}/members` | Check before POST because it can change an existing user. Update the group in place |
@@ -35,3 +35,15 @@ The provider uses fixed additional reads for `/templates`, `/vault/keys` and `/a
 | `backup_mode`, `full_every_days`, `verify_by_hash`, `skip_verification` | `backupMode`, `fullEveryDays`, `verifyByHash`, `skipVerification` | File chain and verification settings |
 
 Partial writes use generated methods that accept a request body. This preserves the distinction between an omitted field, an explicit null and an empty collection. A schedule-only change sends just the schedule. An edit within an ordered list sends the complete list.
+
+## Provider design and review
+
+[OpenTofu’s provider guide](https://opentofu.org/docs/language/providers/) points developers to the Terraform plugin documentation. The POC uses the same protocol 6 implementation with both CLIs. These checks cover the places where the DBackup API affects provider behavior.
+
+| Review area | Decision and verification |
+|---|---|
+| [Go interfaces](https://go.dev/wiki/CodeReviewComments#interfaces) | Keep a concrete client and use the generated HTTP interface. Compile-time checks verify framework capabilities. [HTTP fixtures](../internal/provider/lifecycle_test.go) exercise real request encoding and filtering. |
+| [Create and plan consistency](https://developer.hashicorp.com/terraform/plugin/framework/resources/create) | Keep known planned attributes and set the computed ID. A missing credential payload fails before creation. The [CLI tests](../test/acceptance.py) require a clean plan after apply and import. |
+| [Write-only arguments](https://developer.hashicorp.com/terraform/plugin/framework/resources/write-only-arguments) | Read sensitive inputs only from configuration. Confirm that a public edit omits secrets, rotation sends them and the CLI leaves them out of saved plans and state. |
+| [Refresh](https://developer.hashicorp.com/terraform/plugin/framework/resources/read) and [delete](https://developer.hashicorp.com/terraform/plugin/framework/resources/delete) | Treat confirmed absence as success on delete. Check a 404 with the resource read because scope changes can hide objects. Tests cover missing, visible, forbidden and malformed responses. |
+| Shared destinations | Compare the explicit recipient set and all-tenants flag with prior state immediately before writing. A change to either invalidates the plan. The API does not expose a recipient snapshot for all-tenants policies, so the check cannot detect changes to the population of that group. |

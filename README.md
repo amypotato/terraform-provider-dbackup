@@ -61,7 +61,7 @@ A bearer key cannot act as a platform-admin session. Configure host-local connec
 - Destinations and folders are ordered. Link named retention policies. The provider refuses to edit jobs with unsupported inline retention or a mix of direct channels and notification templates. Choose one delivery method first. Channels are managed connections. Templates are lookups.
 - The defaults are paused, full backups, a seven-day interval for incremental chains, no archive compression and no container stops. Review these settings when importing. See [job fields](docs/reference.md#dbackup_job) for PostgreSQL, incremental, encryption, notification and verification settings.
 - Connection `config` uses DBackup's field names with scalar values. Known boolean and integer options are converted for the API. Nested options are unsupported. Everything in `config` is public in state. Keep secrets including credentials embedded in URLs out of this map.
-- Prefer an existing `credential_id`. For inline secrets supply `secrets_wo` and `secrets_wo_version`. Credential profiles use `data_wo` and `data_wo_version`. Increment the version when rotating and provide the complete secret map. Write-only values cannot be read back or compared for drift. Omitting a previously supplied secret does not reliably revoke it. Revoke at the service if needed.
+- Prefer an existing `credential_id`. For inline secrets supply `secrets_wo` and `secrets_wo_version`. Credential profiles use `data_wo` and `data_wo_version`. The provider submits secrets on creation and when the version changes. Editing public fields alone keeps the saved secret. When changing a connection address, DBackup may require fresh credentials. Increment the version and provide the complete secret map for the new address. Write-only values cannot be read back or compared for drift. Omitting a previously supplied secret does not reliably revoke it. Revoke at the service if needed.
 
 ```hcl
 variable "webhook_url" {
@@ -95,18 +95,20 @@ import {
 }
 ```
 
-After an interrupted create, check DBackup for the object and import it if present before retrying. Reads retry short transient failures. The provider does not replay failed writes. For HTTP 429 wait for the quota to reset and reduce CLI parallelism. Check the issuing tenant, key permissions and owner before acting on missing objects. A tenant outside the owner's reach may return 404. The provider retains state on ambiguous tenant reads and authorization errors.
+After an interrupted create, check DBackup for the object and import it if present before retrying. Reads retry short transient failures. The provider does not replay failed writes. For HTTP 429 wait for the quota to reset and reduce CLI parallelism. Check the issuing tenant, key permissions and owner before acting on missing objects. A tenant outside the owner's reach may return 404. If a delete returns 404, the provider checks for absence using the resource’s normal read. It retains state on ambiguous tenant reads and authorization errors.
 
-**Review destructive changes carefully.** Assignment rule changes replace the rule. The provider refuses to adopt existing memberships and shares on create. It never force-deletes a populated tenant. Withdrawing a shared destination can delete customer backups. Inspect DBackup's impact assessment and apply `allow_unshare = true` separately before destroying a share. A true value also confirms changes to recipients. Normal job deletes use DBackup's default deletion path. Reimport a restored job if it is absent from state.
+**Review destructive changes carefully.** Assignment rule changes replace the rule. The provider refuses to adopt existing memberships and shares on create. It never force-deletes a populated tenant. Withdrawing a shared destination can delete customer backups. Inspect DBackup's impact assessment and apply `allow_unshare = true` separately before destroying a share. A true value also confirms changes to recipients. The provider rechecks the list of explicit recipients before applying a saved change. If it has changed, review a fresh plan. Avoid concurrent edits because DBackup reads and updates the policy in separate requests. Normal job deletes use DBackup's default deletion path. Reimport a restored job if it is absent from state.
 
 ## Development and verification
+
+[Provider design and review notes](docs/api-contract.md#provider-design-and-review) explain the framework interfaces, state handling and tests.
 
 | Command | What it checks |
 |---|---|
 | `make generate` | Regenerate the full REST client using pinned oapi-codegen and the vendored YAML |
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
 | `make docs` | Generate [reference tables](docs/reference.md) from Terraform's provider schema using Python 3 |
-| `python3 test/acceptance.py tofu --schema` | Build and validate the provider in a temporary mirror without Docker. Also accepts `terraform` |
+| `python3 test/acceptance.py tofu --schema` | Build in a temporary mirror and test the schema, ID validation and credential planning without Docker. Also accepts `terraform` |
 | `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.1.0` |
 | `node --test discovery/probe.test.cjs` | Test the discovery harness |
 

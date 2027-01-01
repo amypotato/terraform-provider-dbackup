@@ -12,6 +12,7 @@ import (
 	"github.com/hashicorp/terraform-plugin-framework-validators/int64validator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/mapvalidator"
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
 	"github.com/hashicorp/terraform-plugin-framework/resource/schema"
 	"github.com/hashicorp/terraform-plugin-framework/schema/validator"
@@ -20,6 +21,16 @@ import (
 	"terraform-provider-dbackup/internal/client"
 	"terraform-provider-dbackup/internal/client/api"
 )
+
+// connectionKind binds resource and lookup operations to the same API filters.
+type connectionKind struct{ name, kind, role string }
+
+var connectionKinds = []connectionKind{
+	{"source", "database", ""},
+	{"destination", "storage", "DESTINATION"},
+	{"directory_source", "storage", "SOURCE"},
+	{"notification_channel", "notification", ""},
+}
 
 type adapterState struct {
 	ID         types.String `tfsdk:"id"`
@@ -38,7 +49,8 @@ type remoteAdapter struct {
 	Provided                                                                              json.RawMessage
 }
 
-func listAdapters(ctx context.Context, c *conn, kind, role string) ([]remoteAdapter, error) {
+func (a connectionKind) list(ctx context.Context, c *client.Client) ([]remoteAdapter, error) {
+	kind, role := a.kind, a.role
 	params := &api.ListAdaptersParams{Type: api.ListAdaptersParamsType(kind)}
 	if role != "" {
 		v := api.ListAdaptersParamsRole(role)
@@ -50,7 +62,7 @@ func listAdapters(ctx context.Context, c *conn, kind, role string) ([]remoteAdap
 	}
 	rows := []remoteAdapter{}
 	for _, r := range list {
-		if !client.ValidID(r.ID) || r.Type != kind || r.AdapterID == "" || (role != "" && r.StorageRole == "") {
+		if !client.ValidID(r.ID) || r.Name == "" || r.Type != kind || r.AdapterID == "" || (role != "" && r.StorageRole == "") {
 			return nil, errors.New("incomplete adapter metadata")
 		}
 		if role == "" || r.StorageRole == role {
@@ -156,105 +168,120 @@ func validateAdapter(_ context.Context, s *adapterState) error {
 	case "docker-volume":
 		mode = "connectionMode"
 	}
-	if mode != "" && opts[mode] != "ssh" && (s.Config.Elements()[mode] == nil || !s.Config.Elements()[mode].IsUnknown()) {
+	if value := s.Config.Elements()[mode]; mode != "" && opts[mode] != "ssh" && (value == nil || !value.IsUnknown()) {
 		return fmt.Errorf("local access requires a platform-admin session. Configure %s for SSH or reference an existing adapter", mode)
 	}
 	return nil
 }
 
-func adapter(name, kind, role string) func() resource.Resource {
-	return func() resource.Resource {
-		a := textAttr("DBackup adapter identifier. Changes replace the connection.", true, true)
-		a.Validators = []validator.String{stringvalidator.OneOf(kinds[kind]...)}
-		return &managed[adapterState]{name: name, description: "A DBackup " + kind + " connection. Use a saved credential or write-only secrets.", attrs: attributes{
+func (a connectionKind) resource() resource.Resource {
+	id := textAttr("DBackup adapter identifier. Changes replace the connection.", true, true)
+	id.Validators = []validator.String{stringvalidator.OneOf(kinds[a.kind]...)}
+	return &managed[adapterState]{
+		name:        a.name,
+		description: "A DBackup " + a.kind + " connection. Use a saved credential or write-only secrets.",
+		attrs: attributes{
 			"name":               textAttr("Connection name.", true, false),
-			"adapter":            a,
+			"adapter":            id,
 			"config":             schema.MapAttribute{Description: "Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write.", Optional: true, ElementType: types.StringType, Validators: []validator.Map{mapvalidator.SizeAtLeast(1)}},
 			"credential_id":      idAttr("Existing primary credential.", false, false),
 			"ssh_credential_id":  idAttr("Existing SSH credential.", false, false),
 			"secrets_wo":         wo("Inline secret fields such as password or webhookUrl. Never stored in state."),
 			"secrets_wo_version": versionAttr(),
-		}, validate: validateAdapter,
-			save: func(ctx context.Context, c *conn, p, old, cfg *adapterState) (string, error) {
-				if e := validateAdapter(ctx, cfg); e != nil {
-					return "", e
-				}
-				b := body{"name": p.Name.ValueString()}
-				if old == nil || !p.Config.Equal(old.Config) || !p.Version.Equal(old.Version) {
-					opts, e := options(p)
-					if e != nil {
-						return "", e
-					}
-					for k, v := range stringMap(cfg.Secrets) {
-						opts[k] = v
-					}
-					b["config"] = opts
-				}
-				if old == nil || !p.Credential.Equal(old.Credential) {
-					b["primaryCredentialId"] = strPtr(p.Credential)
-				}
-				if old == nil || !p.SSH.Equal(old.SSH) {
-					b["sshCredentialId"] = strPtr(p.SSH)
-				}
-				if old == nil {
-					b["type"] = kind
-					b["adapterId"] = p.Adapter.ValueString()
-					if role != "" {
-						b["storageRole"] = role
-					}
-					return client.Created(c.CreateAdapterWithBody(ctx, client.JSON, b.Reader()))
-				}
-				id := old.ID.ValueString()
-				return id, client.Done(c.UpdateAdapterWithBody(ctx, id, client.JSON, b.Reader()))
-			},
-			read: func(ctx context.Context, c *conn, s *adapterState) error {
-				rows, e := listAdapters(ctx, c, kind, role)
-				if e != nil {
-					return e
-				}
-				for _, v := range rows {
-					if v.ID != s.ID.ValueString() {
-						continue
-					}
-					if (len(v.Provided) > 0 && string(v.Provided) != "null") || v.HostLocal != "" {
-						return errors.New("provided and host-local connections can only be referenced as data sources")
-					}
-					var fields map[string]any
-					if json.Unmarshal([]byte(v.Config), &fields) != nil || fields == nil {
-						return errors.New("unexpected connection configuration")
-					}
-					public := map[string]string{}
-					for k, val := range fields {
-						if isSecret(k) || val == nil {
-							continue
-						}
-						if k == "trustServerCertificate" && v.AdapterID == "ftp" && val == false && s.Config.Elements()[k] == nil {
-							continue
-						}
-						switch val.(type) {
-						case string, bool, float64:
-							public[k] = fmt.Sprint(val)
-						default:
-							return errors.New("this connection uses a non-scalar setting unsupported by the provider")
-						}
-					}
-					s.Config = types.MapNull(types.StringType)
-					if len(public) > 0 {
-						s.Config, _ = types.MapValueFrom(ctx, types.StringType, public)
-					}
-					s.Name = str(v.Name)
-					s.Adapter = str(v.AdapterID)
-					s.Credential = str(v.PrimaryCredentialID)
-					s.SSH = str(v.SSHCredentialID)
-					return nil
-				}
-				return client.ErrAbsent
-			},
-			remove: func(ctx context.Context, c *conn, s *adapterState) error {
-				return client.Done(c.DeleteAdapter(ctx, s.ID.ValueString()))
-			},
-		}
+		},
+		validate: validateAdapter,
+		save:     a.save,
+		read:     a.read,
+		remove: func(ctx context.Context, c *client.Client, s *adapterState) error {
+			return client.Done(c.DeleteAdapter(ctx, s.ID.ValueString()))
+		},
 	}
+}
+
+func (a connectionKind) save(ctx context.Context, c *client.Client, p, old, cfg *adapterState) (string, error) {
+	if e := validateAdapter(ctx, cfg); e != nil {
+		return "", e
+	}
+	b := body{"name": p.Name.ValueString()}
+	// Let DBackup preserve saved secrets on public edits. A changed
+	// address requires an explicit rotation before reuse is safe.
+	rotate := old == nil || (!p.Version.IsNull() && !p.Version.Equal(old.Version))
+	if rotate || !p.Config.Equal(old.Config) {
+		opts, e := options(p)
+		if e != nil {
+			return "", e
+		}
+		if rotate {
+			for k, v := range stringMap(cfg.Secrets) {
+				opts[k] = v
+			}
+		}
+		b["config"] = opts
+	}
+	if old == nil || !p.Credential.Equal(old.Credential) {
+		b["primaryCredentialId"] = strPtr(p.Credential)
+	}
+	if old == nil || !p.SSH.Equal(old.SSH) {
+		b["sshCredentialId"] = strPtr(p.SSH)
+	}
+	if old == nil {
+		b["type"] = a.kind
+		b["adapterId"] = p.Adapter.ValueString()
+		if a.role != "" {
+			b["storageRole"] = a.role
+		}
+		return client.Created(c.CreateAdapterWithBody(ctx, client.JSON, b.Reader()))
+	}
+	id := old.ID.ValueString()
+	return id, client.Done(c.UpdateAdapterWithBody(ctx, id, client.JSON, b.Reader()))
+}
+
+func (a connectionKind) read(ctx context.Context, c *client.Client, s *adapterState) error {
+	rows, e := a.list(ctx, c)
+	if e != nil {
+		return e
+	}
+	for _, v := range rows {
+		if v.ID != s.ID.ValueString() {
+			continue
+		}
+		if (len(v.Provided) > 0 && string(v.Provided) != "null") || v.HostLocal != "" {
+			return errors.New("provided and host-local connections can only be referenced as data sources")
+		}
+		var fields map[string]any
+		if json.Unmarshal([]byte(v.Config), &fields) != nil || fields == nil {
+			return errors.New("unexpected connection configuration")
+		}
+		public := map[string]string{}
+		for k, val := range fields {
+			if isSecret(k) || val == nil {
+				continue
+			}
+			if k == "trustServerCertificate" && v.AdapterID == "ftp" && val == false && s.Config.Elements()[k] == nil {
+				continue
+			}
+			switch val.(type) {
+			case string, bool, float64:
+				public[k] = fmt.Sprint(val)
+			default:
+				return errors.New("this connection uses a non-scalar setting unsupported by the provider")
+			}
+		}
+		s.Config = types.MapNull(types.StringType)
+		if len(public) > 0 {
+			config, diags := types.MapValueFrom(ctx, types.StringType, public)
+			if diags.HasError() {
+				return errors.New("cannot map connection settings")
+			}
+			s.Config = config
+		}
+		s.Name = str(v.Name)
+		s.Adapter = str(v.AdapterID)
+		s.Credential = str(v.PrimaryCredentialID)
+		s.SSH = str(v.SSHCredentialID)
+		return nil
+	}
+	return client.ErrAbsent
 }
 
 type credentialState struct {
@@ -266,17 +293,38 @@ type credentialState struct {
 	Version     types.Int64  `tfsdk:"data_wo_version"`
 }
 
+type credentialResource struct {
+	*managed[credentialState]
+}
+
+var _ resource.ResourceWithModifyPlan = (*credentialResource)(nil)
+
+// Imports and metadata-only updates need no secret. A new profile does.
+func (c *credentialResource) ModifyPlan(ctx context.Context, req resource.ModifyPlanRequest, resp *resource.ModifyPlanResponse) {
+	if req.Plan.Raw.IsNull() || !req.State.Raw.IsNull() {
+		return
+	}
+	var version types.Int64
+	resp.Diagnostics.Append(req.Plan.GetAttribute(ctx, path.Root("data_wo_version"), &version)...)
+	if !resp.Diagnostics.HasError() && version.IsNull() {
+		resp.Diagnostics.AddAttributeError(path.Root("data_wo"), "Missing credential data", "Creating a credential requires data_wo and data_wo_version. Import an existing profile to manage its metadata.")
+	}
+}
+
 func credential() resource.Resource {
 	a := textAttr("Credential profile type.", true, true)
 	a.Validators = []validator.String{stringvalidator.OneOf("USERNAME_PASSWORD", "SSH_KEY", "ACCESS_KEY", "TOKEN", "SMTP", "WEBHOOK")}
-	return &managed[credentialState]{name: "credential", description: "A saved login. Creation requires data_wo and data_wo_version. Import never reveals credentials.", attrs: attributes{
-		"name":            textAttr("Profile name.", true, false),
-		"description":     textAttr("Optional profile description.", false, false),
-		"type":            a,
-		"data_wo":         wo("Complete profile payload, e.g. username and password."),
-		"data_wo_version": versionAttr(),
-	}, validate: func(_ context.Context, s *credentialState) error { return paired(s.Data, s.Version) },
-		save: func(ctx context.Context, c *conn, p, old, cfg *credentialState) (string, error) {
+	profile := &managed[credentialState]{
+		name:        "credential",
+		description: "A saved login. Creation requires data_wo and data_wo_version. Import never reveals credentials.",
+		attrs: attributes{
+			"name":            textAttr("Profile name.", true, false),
+			"description":     textAttr("Optional profile description.", false, false),
+			"type":            a,
+			"data_wo":         wo("Complete profile payload, e.g. username and password."),
+			"data_wo_version": versionAttr(),
+		}, validate: func(_ context.Context, s *credentialState) error { return paired(s.Data, s.Version) },
+		save: func(ctx context.Context, c *client.Client, p, old, cfg *credentialState) (string, error) {
 			b := body{"name": p.Name.ValueString(), "description": strPtr(p.Description)}
 			if old == nil || !p.Version.Equal(old.Version) && !p.Version.IsNull() {
 				if !known(cfg.Data) || !known(p.Version) {
@@ -291,7 +339,7 @@ func credential() resource.Resource {
 			id := old.ID.ValueString()
 			return id, client.Done(c.UpdateCredentialProfileWithBody(ctx, id, client.JSON, b.Reader()))
 		},
-		read: func(ctx context.Context, c *conn, s *credentialState) error {
+		read: func(ctx context.Context, c *client.Client, s *credentialState) error {
 			r, e := client.Decode[client.Envelope[struct {
 				client.Ref
 				Type, Description string
@@ -309,7 +357,8 @@ func credential() resource.Resource {
 			s.Description = str(r.Data.Description)
 			s.Type = str(r.Data.Type)
 			return nil
-		}, remove: func(ctx context.Context, c *conn, s *credentialState) error {
+		}, remove: func(ctx context.Context, c *client.Client, s *credentialState) error {
 			return client.Done(c.DeleteCredentialProfile(ctx, s.ID.ValueString()))
 		}}
+	return &credentialResource{profile}
 }

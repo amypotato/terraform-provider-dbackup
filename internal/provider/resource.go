@@ -3,7 +3,7 @@ package provider
 import (
 	"context"
 	"errors"
-	"regexp"
+	"maps"
 	"strings"
 
 	"github.com/hashicorp/terraform-plugin-framework-validators/stringvalidator"
@@ -25,19 +25,18 @@ import (
 
 type attributes = map[string]schema.Attribute
 type body = client.Body
-type conn = client.Client
 
 // managed implements the framework lifecycle once for the typed resource models.
 // Each constructor supplies its own schema, API mapping and deletion semantics.
 type managed[T any] struct {
 	name, description string
 	attrs             attributes
-	c                 *conn
+	c                 *client.Client
 	validate          func(context.Context, *T) error
 	// save gets a nil prior on create. Only config may contain write-only arguments.
-	save      func(ctx context.Context, c *conn, plan, prior, config *T) (string, error)
-	read      func(context.Context, *conn, *T) error
-	remove    func(context.Context, *conn, *T) error
+	save      func(ctx context.Context, c *client.Client, plan, prior, config *T) (string, error)
+	read      func(context.Context, *client.Client, *T) error
+	remove    func(context.Context, *client.Client, *T) error
 	composite bool
 }
 
@@ -54,9 +53,7 @@ func (m *managed[T]) Metadata(_ context.Context, q resource.MetadataRequest, r *
 
 func (m *managed[T]) Schema(_ context.Context, _ resource.SchemaRequest, r *resource.SchemaResponse) {
 	a := attributes{"id": schema.StringAttribute{Description: "Stable DBackup identifier used for import.", Computed: true, PlanModifiers: []planmodifier.String{stringplanmodifier.UseStateForUnknown()}}}
-	for k, v := range m.attrs {
-		a[k] = v
-	}
+	maps.Copy(a, m.attrs)
 	r.Schema = schema.Schema{Description: m.description, Attributes: a}
 }
 
@@ -65,15 +62,7 @@ func (m *managed[T]) IdentitySchema(_ context.Context, _ resource.IdentitySchema
 }
 
 func (m *managed[T]) Configure(_ context.Context, q resource.ConfigureRequest, r *resource.ConfigureResponse) {
-	if q.ProviderData == nil {
-		return
-	}
-	c, ok := q.ProviderData.(*conn)
-	if !ok {
-		r.Diagnostics.AddError("Unexpected provider data", "Expected DBackup client.")
-		return
-	}
-	m.c = c
+	m.c = configuredClient(q.ProviderData, &r.Diagnostics)
 }
 
 func (m *managed[T]) ValidateConfig(ctx context.Context, q resource.ValidateConfigRequest, r *resource.ValidateConfigResponse) {
@@ -185,7 +174,19 @@ func (m *managed[T]) Delete(ctx context.Context, q resource.DeleteRequest, r *re
 	if !m.validateStateID(ctx, q.State, &r.Diagnostics) {
 		return
 	}
-	report(&r.Diagnostics, "Cannot delete "+m.name, m.remove(ctx, m.c, &old))
+	err := m.remove(ctx, m.c, &old)
+	// A 404 may mean lost visibility. Confirm absence with the same read
+	// used for refresh before allowing the framework to forget the ID.
+	if errors.Is(err, client.Err404) {
+		readErr := m.read(ctx, m.c, &old)
+		if errors.Is(readErr, client.ErrAbsent) {
+			return
+		}
+		if readErr != nil {
+			err = readErr
+		}
+	}
+	report(&r.Diagnostics, "Cannot delete "+m.name, err)
 }
 
 func textAttr(desc string, required, replace bool) schema.StringAttribute {
@@ -216,33 +217,54 @@ func strPtr(v types.String) any {
 }
 
 func stringsOf(x interface{ Elements() []attr.Value }) []string {
-	a := make([]string, 0, len(x.Elements()))
-	for _, v := range x.Elements() {
+	elems := x.Elements()
+	a := make([]string, 0, len(elems))
+	for _, v := range elems {
 		a = append(a, v.(types.String).ValueString())
 	}
 	return a
 }
 
-func textSet(ctx context.Context, ss []string) types.Set {
+func textSet(ctx context.Context, diags *diag.Diagnostics, ss []string) types.Set {
 	if len(ss) == 0 {
 		return types.SetNull(types.StringType)
 	}
-	s, _ := types.SetValueFrom(ctx, types.StringType, ss)
+	s, d := types.SetValueFrom(ctx, types.StringType, ss)
+	diags.Append(d...)
 	return s
 }
 
-func textList(ctx context.Context, ss []string) types.List {
+func textList(ctx context.Context, diags *diag.Diagnostics, ss []string) types.List {
 	if len(ss) == 0 {
 		return types.ListNull(types.StringType)
 	}
-	s, _ := types.ListValueFrom(ctx, types.StringType, ss)
+	s, d := types.ListValueFrom(ctx, types.StringType, ss)
+	diags.Append(d...)
 	return s
 }
 
 func idAttr(desc string, required, replace bool) schema.StringAttribute {
 	a := textAttr(desc, required, replace)
-	a.Validators = append(a.Validators, stringvalidator.RegexMatches(refPattern, "expected an opaque DBackup ID"))
+	a.Validators = []validator.String{idValidator{}}
 	return a
 }
 
-var refPattern = regexp.MustCompile("^[a-zA-Z0-9_-]{1,200}$")
+// Optional scalar IDs may be omitted. A supplied collection must contain
+// actual IDs, including when its elements resolve only at apply time.
+type idValidator struct{ element bool }
+
+func (idValidator) Description(context.Context) string {
+	return "A DBackup ID containing letters, digits, hyphens or underscores."
+}
+
+func (v idValidator) MarkdownDescription(ctx context.Context) string { return v.Description(ctx) }
+
+func (v idValidator) ValidateString(ctx context.Context, req validator.StringRequest, resp *validator.StringResponse) {
+	value := req.ConfigValue
+	if value.IsUnknown() || (value.IsNull() && !v.element) {
+		return
+	}
+	if !client.ValidID(value.ValueString()) {
+		resp.Diagnostics.AddAttributeError(req.Path, "Invalid DBackup ID", v.Description(ctx))
+	}
+}

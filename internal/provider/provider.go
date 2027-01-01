@@ -1,3 +1,4 @@
+// Package provider implements the DBackup protocol 6 provider.
 package provider
 
 import (
@@ -5,6 +6,8 @@ import (
 	"os"
 
 	"github.com/hashicorp/terraform-plugin-framework/datasource"
+	"github.com/hashicorp/terraform-plugin-framework/diag"
+	"github.com/hashicorp/terraform-plugin-framework/path"
 	"github.com/hashicorp/terraform-plugin-framework/provider"
 	"github.com/hashicorp/terraform-plugin-framework/provider/schema"
 	"github.com/hashicorp/terraform-plugin-framework/resource"
@@ -15,6 +18,9 @@ import (
 
 type dbackup struct{ version string }
 
+var _ provider.Provider = (*dbackup)(nil)
+
+// New returns a fresh provider factory for the given build version.
 func New(version string) func() provider.Provider {
 	return func() provider.Provider { return &dbackup{version} }
 }
@@ -40,8 +46,13 @@ func (p *dbackup) Configure(ctx context.Context, q provider.ConfigureRequest, r 
 	if r.Diagnostics.HasError() {
 		return
 	}
-	if cfg.Key.IsUnknown() || cfg.Endpoint.IsUnknown() {
-		r.Diagnostics.AddError("Unknown DBackup configuration", "The endpoint and API key must be known before configuring the provider.")
+	if cfg.Key.IsUnknown() {
+		r.Diagnostics.AddAttributeError(path.Root("api_key"), "Unknown DBackup API key", "Supply the key before configuring the provider.")
+	}
+	if cfg.Endpoint.IsUnknown() {
+		r.Diagnostics.AddAttributeError(path.Root("endpoint"), "Unknown DBackup endpoint", "Supply the API URL before configuring the provider.")
+	}
+	if r.Diagnostics.HasError() {
 		return
 	}
 	endpoint, key := cfg.Endpoint.ValueString(), cfg.Key.ValueString()
@@ -60,8 +71,26 @@ func (p *dbackup) Configure(ctx context.Context, q provider.ConfigureRequest, r 
 	r.DataSourceData = c
 }
 
+// The framework can call Configure without provider data during validation.
+func configuredClient(data any, diags *diag.Diagnostics) *client.Client {
+	if data == nil {
+		return nil
+	}
+	c, ok := data.(*client.Client)
+	if !ok || c == nil {
+		diags.AddError("Unexpected provider data", "Expected a configured DBackup client.")
+	}
+	return c
+}
+
 func (p *dbackup) Resources(context.Context) []func() resource.Resource {
-	return []func() resource.Resource{job, adapter("source", "database", ""), adapter("destination", "storage", "DESTINATION"), adapter("directory_source", "storage", "SOURCE"), adapter("notification_channel", "notification", ""), credential, tenant, member, rule, share}
+	resources := []func() resource.Resource{
+		job, credential, tenant, member, rule, share,
+	}
+	for _, kind := range connectionKinds {
+		resources = append(resources, kind.resource)
+	}
+	return resources
 }
 
 func (p *dbackup) DataSources(context.Context) []func() datasource.DataSource { return lookups() }

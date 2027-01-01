@@ -131,6 +131,7 @@ def run(cli, folder, endpoint, key, schema_only):
         + str(mirror)
         + '" }\n}\n'
     )
+    shutil.copy(ROOT / "test/provider.tf", folder)
     shutil.copy(ROOT / "test/main.tf", folder)
     secret = secrets.token_hex(20)
     protected = [key, secret]
@@ -166,7 +167,7 @@ def run(cli, folder, endpoint, key, schema_only):
             raise RuntimeError("Sensitive value in CLI output")
         if result.returncode != code:
             raise RuntimeError(output[-3500:])
-        return result.stdout
+        return output if code == 1 else result.stdout
 
     cmd("init", "-input=false")
     cmd("validate", "-no-color")
@@ -176,6 +177,28 @@ def run(cli, folder, endpoint, key, schema_only):
         len(provider["resource_schemas"]) == 10
         and len(provider["data_source_schemas"]) == 16
     )
+    # Exercise planning errors without depending on any server-side validation.
+    main = folder / "main.tf"
+    config_text = main.read_text()
+    main.write_text(
+        """
+resource "dbackup_credential" "incomplete" {
+  name = "Missing login"
+  type = "USERNAME_PASSWORD"
+}
+"""
+    )
+    assert "Missing credential data" in cmd("plan", "-input=false", "-no-color", code=1)
+    main.write_text(
+        """
+resource "dbackup_connection_share" "invalid" {
+  adapter_id = "channel"
+  tenant_ids = [null]
+}
+"""
+    )
+    assert "Invalid DBackup ID" in cmd("validate", "-no-color", code=1)
+    main.write_text(config_text)
     if schema_only:
         return
 
@@ -262,6 +285,14 @@ def run(cli, folder, endpoint, key, schema_only):
     refs.unlink()
     cmd("destroy", "-no-color", "-auto-approve")
     assert not state()
+    # Destroy must also take effect remotely. An empty state alone cannot
+    # distinguish a correct delete from a provider that forgot the object.
+    req = urllib.request.Request(
+        endpoint + "/jobs", headers={"Authorization": "Bearer " + key}
+    )
+    with http.open(req) as r:
+        jobs = json.load(r)
+        assert isinstance(jobs, list) and not any(row["id"] == job for row in jobs)
 
 
 if __name__ == "__main__":
