@@ -8,7 +8,7 @@ assert.match(nonce,/^[a-f0-9]{32}$/)
 assert.equal(process.env.DBACKUP_DISCOVERY,nonce)
 const file = '/data/db/lab-'+nonce+'.db'
 assert.equal(process.env.DATABASE_URL,'file:'+file)
-const db = new DatabaseSync(file)
+const db = new DatabaseSync(file, {timeout: 5000})
 const keys = fixtures(db,'tenant')
 db.prepare('INSERT INTO User (id,name,email,emailVerified,createdAt,updatedAt) VALUES (?,?,?,?,?,?)')
   .run(randomUUID(),'New member','member@example.invalid',1,Date.now(),Date.now())

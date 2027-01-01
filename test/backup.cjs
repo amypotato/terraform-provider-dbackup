@@ -10,7 +10,7 @@ const file = '/data/db/lab-' + nonce + '.db'
 assert.equal(process.env.DATABASE_URL, 'file:' + file)
 
 function prepare() {
-  const db = new DatabaseSync(file)
+  const db = new DatabaseSync(file, {timeout: 5000})
   const source = '/backups/marker.sqlite'
   const basePath = '/backups/lab-target'
   mkdirSync(basePath, {recursive: true})
