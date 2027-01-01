@@ -25,7 +25,7 @@ Enable the [dependency graph](https://docs.github.com/en/code-security/concepts/
 
 ## Rehearse locally
 
-Use Go 1.27, golangci-lint v2.16.0 and GoReleaser v2.20.7 to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform.
+Use Go 1.27, golangci-lint v2.16.0 GoReleaser v2.20.7 and [Syft v1.58.0](https://github.com/anchore/syft/releases/tag/v1.58.0) to match CI. The acceptance suites need Python 3, Docker, OpenTofu and Terraform.
 
 ```sh
 make lint
@@ -35,7 +35,7 @@ make acceptance
 make snapshot
 ```
 
-The snapshot target replaces the contents of `dist/`, builds unsigned archives and verifies their filenames, contents and checksums, including the registry manifest. It works without a GitHub remote or credentials. CI also runs `goreleaser check` in the GitHub checkout.
+The snapshot target replaces the contents of `dist/`, builds unsigned archives and verifies their filenames, contents and checksums, including the registry manifest and one SPDX 2.3 JSON software bill of materials (SBOM) per archive. Syft scans each built archive. Each SBOM records the ZIP digest and compiled Go dependencies. It works without a GitHub remote or credentials. CI also runs `goreleaser check` in the GitHub checkout.
 
 ## Publish a version
 
@@ -50,14 +50,15 @@ git push origin v0.1.0-rc.1
 
 GoReleaser marks prerelease versions as prereleases. Use a stable tag such as `v0.1.0` for the registry launch. Do not move an existing tag. Publish a new version for any binary change.
 
-For version `0.1.0`, check the GitHub Release contains all nine assets.
+For version `0.1.0`, check the GitHub Release contains all fifteen assets.
 
 - Six `terraform-provider-dbackup_0.1.0_OS_ARCH.zip` archives for Linux, macOS and Windows on AMD64 and ARM64
+- Six corresponding `*.zip.spdx.json` dependency inventories
 - `terraform-provider-dbackup_0.1.0_manifest.json` declaring protocol 6.0
-- `terraform-provider-dbackup_0.1.0_SHA256SUMS` covering the archives and manifest
+- `terraform-provider-dbackup_0.1.0_SHA256SUMS` covering the archives, SBOMs and manifest
 - `terraform-provider-dbackup_0.1.0_SHA256SUMS.sig` containing a detached GPG signature
 
-After downloading the nine assets, verify the signature against the expected public key and check the files.
+After downloading the fifteen assets, verify the signature against the expected public key and check the files.
 
 ```sh
 gpg --verify terraform-provider-dbackup_0.1.0_SHA256SUMS.sig terraform-provider-dbackup_0.1.0_SHA256SUMS

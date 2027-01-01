@@ -143,6 +143,8 @@ jobs:
         with:
           version: v2.20.7
           install-only: true
+      - name: Install Syft for archive SBOMs
+        run: bash scripts/install-syft.sh
       - name: Build unsigned snapshots and validate archive layout
         run: |
           goreleaser check

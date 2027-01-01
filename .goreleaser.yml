@@ -58,3 +58,11 @@ release:
 
 changelog:
   use: git
+
+sboms:
+  - artifacts: archive
+    documents:
+      - "{{ .ArtifactName }}.spdx.json"
+    args: [scan, 'file:$artifact', --output, 'spdx-json=$document']
+    env:
+      - SYFT_CHECK_FOR_APP_UPDATE=false
