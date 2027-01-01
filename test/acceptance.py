@@ -231,8 +231,8 @@ resource "dbackup_connection_share" "invalid" {
             return result.get("data", result)
         return result
 
-    def plan(code=0):
-        cmd("plan", "-detailed-exitcode", "-no-color", "-input=false", code=code)
+    def plan():
+        cmd("plan", "-detailed-exitcode", "-no-color", "-input=false")
 
     cmd("plan", "-out=plan.bin", "-no-color", "-input=false")
     with zipfile.ZipFile(folder / "plan.bin") as archive:
@@ -316,9 +316,51 @@ resource "dbackup_connection_share" "invalid" {
         == initial["dbackup_job"]["encryption_profile_id"]
     )
     plan()
+    # Change remote settings directly. Ending a rule also covers recovery
+    # when an object disappears outside the provider.
     api("/jobs/" + job, "PUT", {"schedule": "30 4 * * *"})
-    plan(2)
-    cmd("apply", "-no-color", "-auto-approve")
+    for kind in ("source", "directory_source", "destination", "notification_channel"):
+        adapter = updated["dbackup_" + kind]["id"]
+        api("/adapters/" + adapter, "PUT", {"name": "Drift " + kind})
+    api(
+        "/credentials/" + updated["dbackup_credential"]["id"],
+        "PUT",
+        {"name": "Changed login"},
+    )
+    tenant = updated["dbackup_tenant"]["id"]
+    api("/tenants/" + tenant, "PATCH", {"name": "Changed customer"})
+    member = initial["dbackup_tenant_member"]
+    api(
+        f"/tenants/{member['tenant_id']}/members/{member['user_id']}",
+        "PATCH",
+        {"groupId": member["group_id"]},
+    )
+    channel = updated["dbackup_notification_channel"]["id"]
+    api(
+        f"/adapters/{channel}/share",
+        "PUT",
+        {"allTenants": False, "tenantIds": [tenant]},
+    )
+    rule = "dbackup_database_assignment_rule"
+    source, rule_id = updated[rule]["id"].split("/")
+    api(f"/adapters/{source}/database-assignments/rules/{rule_id}", "DELETE")
+    cmd(
+        "plan",
+        "-detailed-exitcode",
+        "-out=drift.bin",
+        "-no-color",
+        "-input=false",
+        code=2,
+    )
+    drift = changes("drift.bin")
+    assert drift.keys() == updated.keys()
+    for kind, change in drift.items():
+        assert change["actions"] == (["create"] if kind == rule else ["update"]), kind
+    cmd("apply", "-no-color", "drift.bin")
+    repaired = state()
+    assert repaired[rule]["id"] != updated[rule]["id"]
+    updated[rule]["id"] = repaired[rule]["id"]
+    assert repaired == updated
     plan()
     # Exercise by-ID reads against created fixtures without retaining them in state.
     refs = folder / "lookups.tf"
@@ -352,9 +394,7 @@ resource "dbackup_connection_share" "invalid" {
         "-target=dbackup_connection_share.notice",
         "-target=dbackup_database_assignment_rule.orders",
     )
-    channel = updated["dbackup_notification_channel"]["id"]
     assert api(f"/adapters/{channel}/share")["shared"] is False
-    source = updated["dbackup_source"]["id"]
     rules = api(f"/adapters/{source}/database-assignments/rules")
     assert not any(rule["validUntil"] is None for rule in rules)
     cmd("destroy", "-no-color", "-auto-approve")
