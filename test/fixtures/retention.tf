@@ -114,3 +114,16 @@ data "dbackup_exclude_pattern_preset" "temporary" {
     }
   }
 }
+
+data "dbackup_settings" "instance" {
+  lifecycle {
+    postcondition {
+      condition = (
+        self.scheduler_timezone == "UTC" &&
+        self.system_tasks["system.health_check"].enabled &&
+        self.system_tasks["system.config_backup"].platform_admin_only
+      )
+      error_message = "Missing scheduler or system task settings."
+    }
+  }
+}

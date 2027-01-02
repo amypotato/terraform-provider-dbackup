@@ -55,6 +55,7 @@ def import_example(name):
 OBSERVATIONS = {
     "database_catalog": ('  source_id = "SOURCE_ID"\n', "uncovered_database_names"),
     "live_databases": ('  source_id = "SOURCE_ID"\n', "database_names"),
+    "settings": ("", "system_tasks"),
     "scheduler": ("", "timezone"),
     "health": ("", "status"),
     "job_status": ('  job_id = "JOB_ID"\n', "last_status"),
