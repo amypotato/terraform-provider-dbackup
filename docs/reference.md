@@ -227,6 +227,7 @@ For object lookups, supply exactly one of `name` or `id`. The lookup returns bot
 - [`dbackup_retention_policy`](data-sources/retention_policy.md)
 - [`dbackup_schedule_preset`](data-sources/schedule_preset.md)
 - [`dbackup_scheduler`](data-sources/scheduler.md)
+- [`dbackup_settings`](data-sources/settings.md)
 - [`dbackup_source`](data-sources/source.md)
 - [`dbackup_tenant`](data-sources/tenant.md)
 - [`dbackup_user`](data-sources/user.md)

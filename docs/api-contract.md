@@ -25,6 +25,14 @@ The provider uses fixed additional reads for `/templates`, `/vault/keys`, `/api-
 
 `health` reads `GET /health`. `connection_health` reads `GET /adapters/{id}/health-history?limit=1` and omits error messages. `job_status` verifies visibility with `GET /jobs` before reading `GET /jobs/{id}/runs`, since an inaccessible ID can otherwise look like a job with no runs. The newest run comes last in v5.1.0. No data source executes jobs or initiates health probes.
 
+## Global settings and notification routing
+
+`dbackup_settings` reads [GET /settings/system-tasks](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/app/api/settings/system-tasks/route.ts) with `settings:read`. Each row includes the scheduler timezone. The read exposes task configuration only. It never runs a task or downloads the configuration database. Use `dbackup_scheduler` for the timezone alone without the settings grant.
+
+On a disposable 5.1.0 instance the settings key could read 11 tasks. The configuration backup task is visible even though changing or starting it requires a platform-admin session.
+
+DBackup renders global default channels and event overrides from its [dashboard settings model](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/services/system/settings-model.ts) and saves them through [UI server actions](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/app/actions/settings/notification-settings.ts). No API-key route for these settings exists in this release. Manage system event routing in the DBackup UI. Notification logs show past activity and cannot establish current routing. Job templates and channel configuration remain independent of these settings.
+
 ## Job fields
 
 [Example response fixture](../internal/provider/testdata/job.json) · [Request and response mapping](../internal/provider/job.go)
