@@ -1,6 +1,6 @@
 # Compatibility and test coverage
 
-The provider uses plugin protocol 6. The acceptance suite runs against DBackup **5.1.0** in a disposable container. These are the versions pinned in [CI](../.github/workflows/ci.yml).
+The provider uses plugin protocol 6. The acceptance suite defaults to DBackup **5.2.0** in a disposable container. CI also runs both newer CLIs against **5.1.0** on Linux AMD64. These are the versions pinned in [CI](../.github/workflows/ci.yml).
 
 | CLI | Minimum tested | Newer tested | Import coverage |
 | --- | --- | --- | --- |
@@ -9,7 +9,7 @@ The provider uses plugin protocol 6. The acceptance suite runs against DBackup *
 
 The examples require 1.11 or newer for write-only arguments. Use ID imports on Terraform versions before 1.12. Intermediate releases and other DBackup versions are outside the matrix.
 
-Both CLIs run the same resource and lookup fixtures. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It scans for synthetic secrets in CLI output, the saved creation plan and state. A separate synthetic SQLite fixture tests encryption and retrieval after job deletion. The test operator runs the job directly with a separate key inside the isolated container. Restore and notification delivery remain untested.
+Both CLIs run the same resource and lookup fixtures. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It scans for synthetic secrets in CLI output, the saved creation plan and state. On 5.2.0, the multi-file SQLite fixture checks alias discovery, path changes, preservation of a health check override and import. It uses a synthetic SSH endpoint and needs no SSH server. A separate local single-file SQLite fixture tests encryption and retrieval after job deletion. The test operator runs the job directly with a separate key inside the isolated container. Restore and notification delivery remain untested.
 
 ## Build and package coverage
 
@@ -32,7 +32,7 @@ The preferred toolchain is Go 1.27.5. Linux AMD64 also runs vet and race tests o
 
 For a native check, install both CLIs and run `make snapshot` followed by `make smoke` with the [local packaging tools](releasing.md#rehearse-locally). With a downloaded snapshot artifact extracted under `dist/`, run `go test -tags smoke -count 1 -v ./test/smoke` directly. No Docker or API credentials are required.
 
-For live acceptance, install the indicated CLI on your path, Go, Python 3 and Docker. From the repository root run `python3 test/acceptance.py tofu` or `python3 test/acceptance.py terraform`. The suite builds a temporary mirror and creates its own isolated DBackup database. It ignores caller credentials and endpoints. Add `--schema` to check configuration and validation without Docker.
+For live acceptance, install the indicated CLI on your path, Go, Python 3 and Docker. From the repository root run `python3 test/acceptance.py tofu` or `python3 test/acceptance.py terraform`. The suite builds a temporary mirror and creates its own isolated DBackup database. It ignores caller credentials and endpoints. Add `--dbackup 5.1.0` to exercise the earlier server. Add `--schema` to check configuration and validation without Docker.
 
 When changing a version, update the workflow and this table together. For a DBackup upgrade, also review the [API mapping](api-contract.md) and rerun [discovery](../discovery/README.md).
 
@@ -40,6 +40,6 @@ When changing a version, update the workflow and this table together. For a DBac
 
 Run `make test-upgrade` from a checkout containing the `v0.1.0` release commit (`dcf5e3b`). CI runs this scenario on both newer CLI versions on Linux AMD64 and ARM64. The suite builds the pinned release and the working tree into a temporary mirror as `0.1.0` and `0.2.0`.
 
-The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs and leave the new `config_lists` attribute null on existing connections. A normal plan must then be empty and destroy must succeed.
+The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs and leave `config_lists` null on existing connections and `database_files` null on the existing source. A normal plan must then be empty and destroy must succeed.
 
 Both builds use resource schema version 0. This exercises backward compatibility with real saved state. When a resource changes schema version, keep the old fixture, implement the migration and check the expected new state explicitly.

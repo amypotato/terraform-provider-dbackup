@@ -11,7 +11,7 @@ body:
     attributes:
       label: Versions and platform
       description: Include OpenTofu or Terraform, the provider version or commit, DBackup and the operating system.
-      placeholder: OpenTofu 1.13.14, provider commit abc1234, DBackup 5.1.0, Linux AMD64
+      placeholder: OpenTofu 1.13.14, provider commit abc1234, DBackup 5.2.0, Linux AMD64
     validations:
       required: true
   - type: input

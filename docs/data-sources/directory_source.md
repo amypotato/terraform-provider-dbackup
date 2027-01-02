@@ -23,6 +23,7 @@ Supply exactly one of `name` or `id`. Names are case-sensitive. If several objec
 | `adapter` | `string` | computed | DBackup adapter identifier. |
 | `config` | `map(string)` | computed | Allowlisted public settings as strings, including SQLite path, local basePath and SFTP host, port, username and pathPrefix. Null for provided connections. Secrets, URLs and unknown fields are omitted. |
 | `credential_id` | `string` | computed | Visible primary credential reference. |
+| `health_check_interval_minutes` | `number` | computed | Saved override for checks after a successful connection check (DBackup 5.2.0). Null when inherited or unavailable. |
 | `host_local` | `bool` | computed | Marked host-local by DBackup. Null for provided connections. |
 | `id` | `string` | optional, computed | Object ID. |
 | `name` | `string` | optional, computed | Exact, case-sensitive name. |

@@ -1,6 +1,6 @@
 # DBackup provider for OpenTofu and Terraform
 
-This provider manages DBackup v5.1.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
+This provider manages DBackup 5.1.0 and 5.2.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
 
 [Provider guide](docs/index.md) · [Resources and data sources](docs/reference.md) · [Releases and registry setup](docs/releasing.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
 
@@ -35,7 +35,7 @@ For Terraform use `terraform` in place of `tofu`. Use a separate working directo
 
 The provider accepts `endpoint` and sensitive `api_key` arguments, falling back to `DBACKUP_ENDPOINT` and `DBACKUP_API_KEY`. HTTPS is required except on loopback. Paths such as `https://host/backup/api` work. The client refuses redirects. Use separate provider aliases with separately issued keys for different tenants. A key retains its issuing tenant and is limited by the owner's current permissions.
 
-The resource prefix is `dbackup_`. The table lists relevant grants for v5.1.0. Only the job-by-ID flow was independently exercised with a non-admin owner and minimal grants.
+The resource prefix is `dbackup_`. The table lists grants observed on DBackup 5.1.0. Only the job-by-ID flow was independently exercised with a non-admin owner and minimal grants.
 
 | Managed resource | Grants and scope | Import ID |
 |---|---|---|
@@ -68,6 +68,7 @@ A bearer key cannot act as a platform-admin session. Configure host-local connec
 - Destinations and folders are ordered. Link named retention policies. The provider refuses to edit jobs with unsupported inline retention or a mix of direct channels and notification templates. Choose one delivery method first. Channels are managed connections. Templates are lookups.
 - The defaults are paused, full backups, a seven-day interval for incremental chains, no archive compression and no container stops. Review these settings when importing. See [job fields](docs/reference.md#dbackup_job) for PostgreSQL, incremental, encryption, notification and verification settings.
 - Connection `config` uses DBackup's field names with scalar values. Known boolean and integer options are converted for the API. Use `config_lists = { to = ["alerts@example.org", "ops@example.org"] }` for email or `config_lists = { database = ["app", "logs"] }` for supported databases. List order is preserved in state. Supply each key once. Nested objects are unsupported. Everything in `config` is public in state. Keep secrets including credentials embedded in URLs out of this map.
+- For [multiple SQLite files over SSH](test/fixtures/sqlite.tf) on DBackup 5.2.0, set `database_files = { orders = "/srv/orders.db", audit = "/srv/audit.db" }` on the source. Select names such as `databases = ["orders"]` on the job. Keep `config.path` for existing single-file sources. File names and paths are public in state.
 - Prefer an existing `credential_id`. For inline secrets supply `secrets_wo` and `secrets_wo_version`. Credential profiles use `data_wo` and `data_wo_version`. The provider submits secrets on creation and when the version changes. Editing public fields alone keeps the saved secret. When changing a connection address, DBackup may require fresh credentials. Increment the version and provide the complete secret map for the new address. Write-only values cannot be read back or compared for drift. Omitting a previously supplied secret does not reliably revoke it. Revoke at the service if needed.
 
 ```hcl
@@ -122,7 +123,8 @@ After an interrupted create, check DBackup for the object and import it if prese
 | `make test` | Go vet and race-enabled tests for protocol schema, HTTP behavior, validation, state mapping and safeguards |
 | `make docs` | Validate HCL examples and generate [provider documentation](docs/index.md) from the schema using Terraform and Python 3.9+ |
 | `python3 test/acceptance.py tofu --schema` | Build in a temporary mirror and test the schema, ID validation and credential planning without Docker. Also accepts `terraform` |
-| `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.1.0` |
+| `make acceptance` | Run both CLI suites with Python 3, Docker and `skyfay/dbackup:v5.2.0` |
+| `python3 test/acceptance.py tofu --dbackup 5.1.0` | Check compatibility with DBackup 5.1.0. Also accepts `terraform` |
 | `make test-upgrade` | Read [state written by the previous provider](docs/compatibility.md#provider-upgrades) with both CLIs |
 | `node --test discovery/probe.test.cjs` | Test the discovery harness |
 
