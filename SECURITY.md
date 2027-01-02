@@ -16,6 +16,6 @@ Never attach API keys, passwords, webhook URLs, private keys, state files, saved
 
 ## Scope and versions
 
-This project is in preview. Security fixes target the current `main` branch. There are no published release lines or backport commitments yet. The [compatibility matrix](docs/compatibility.md) lists the versions exercised in testing.
+Security fixes target the current `main` branch. There are no backport commitments for older releases. The [compatibility matrix](docs/compatibility.md) lists the versions exercised in testing.
 
 Report issues with provider behavior, generated client integration or release artifacts here. Examples include secret exposure, access across tenants and unintended deletion of backups. For issues confined to DBackup itself, use the [upstream project's security guidance](https://github.com/Skyfay/DBackup/security). If you're unsure which component is responsible, describe the behavior privately here.

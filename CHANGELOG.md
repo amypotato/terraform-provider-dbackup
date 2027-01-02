@@ -2,19 +2,25 @@
 
 ## Unreleased
 
+## v0.2.0 — 2027-01-02
+
+This release adds five data sources for checking backup coverage, finding unmanaged jobs and inspecting scheduler settings. The provider now supports [11 managed resources and 24 data sources](docs/reference.md) on DBackup 5.1.0 with OpenTofu or Terraform 1.11 and newer.
+
 ### Added
 
-- Inventory visible jobs by ID with `dbackup_jobs` and compare them with managed IDs.
-- Read the scheduler time zone, effective cron schedule and server-calculated next job run.
-- Read `is_default` and `is_system` on retention policy lookups.
-- Read retention counts, event filters by channel, naming patterns, schedules and exclusion settings from template lookups.
-- Inspect SSH host key verification, saved fingerprints and endpoint matches without making a network probe.
-- Check recovery kit download status and time with `dbackup_encryption_profile`.
-- Manage ordered email recipient and database lists with `config_lists`.
-- Inspect credential types, creation and modification times and reported secret presence without retrieving login data.
-- Inspect public connection settings and credential references by name or ID.
-- Inspect scheduler time zone and scheduled system tasks with `dbackup_settings`.
-- Read cached inventory and job coverage with `dbackup_database_catalog`. Use `dbackup_live_databases` for explicit live discovery.
+- Compare the IDs in [`dbackup_jobs`](docs/data-sources/jobs.md) with the jobs you manage. The inventory includes paused jobs and their effective schedules.
+- Check cached database names, enabled job coverage and backup history with [`dbackup_database_catalog`](docs/data-sources/database_catalog.md). Check cache freshness and `coverage_available` before relying on an empty result. [`dbackup_live_databases`](docs/data-sources/live_databases.md) explicitly requests live discovery and can contact the source during refresh.
+- Read the scheduler time zone with [`dbackup_scheduler`](docs/data-sources/scheduler.md) and system task settings with [`dbackup_settings`](docs/data-sources/settings.md). Job lookups and job status now report the next execution time calculated by DBackup.
+- Manage ordered email recipients and supported database selections with the optional `config_lists` argument. For example, set `config_lists = { to = ["ops@example.org", "alerts@example.org"] }` on an [email channel](docs/resources/notification_channel.md).
+- Inspect public connection settings, credential references and saved SSH host key metadata. The provider compares the saved pin with the configured endpoint without contacting the SSH server.
+- Check retention counts, default and system flags, naming patterns, schedules, exclusions and notification events by channel through the existing template lookups.
+- Check recovery kit download records on encryption profiles and inspect credential types, timestamps and reported secret presence. The provider never retrieves recovery kits or credential values.
+
+### Upgrading from v0.1.0
+
+No manual state migration is required. If you pinned `0.1.0`, update the version constraint to `0.2.0`, run `tofu init -upgrade` or `terraform init -upgrade`, then review the plan. Existing scalar `config` settings remain valid. Supply each setting in only one of `config` and `config_lists`.
+
+Refresh stores additional lookup metadata in state, including public connection paths and hostnames. Protect state and saved plans accordingly. The new data sources are opt-in. The [API mapping](docs/api-contract.md) explains availability and permissions, including the limits on global notification routing.
 
 ## v0.1.0 — 2027-01-01
 
