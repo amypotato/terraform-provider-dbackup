@@ -17,9 +17,9 @@ import zipfile
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
-# Pre-release schema v0 baseline. These two versions are local mirror labels.
-BASELINE = "83fe796fe22d5fc237b5e1a42aa1058a602dd818"
-PREVIOUS, CURRENT = "0.0.1", "0.1.0"
+# Pin the v0.1.0 source independently of the local mirror labels.
+BASELINE = "dcf5e3b73ac14aa37cf0971c8960b8eaf3e99707"
+PREVIOUS, CURRENT = "0.1.0", "0.2.0"
 IMAGE = "skyfay/dbackup:v5.1.0"
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -232,8 +232,8 @@ def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None):
     schema = json.loads(cmd("providers", "schema", "-json"))["provider_schemas"]
     provider = next(v for k, v in schema.items() if k.endswith("/local/dbackup"))
     if upgrade:
-        assert len(provider["resource_schemas"]) == 10
-        assert len(provider["data_source_schemas"]) == 16
+        assert len(provider["resource_schemas"]) == 11
+        assert len(provider["data_source_schemas"]) == 19
     else:
         for kind, pages in (("resource", "resources"), ("data_source", "data-sources")):
             documented = {"dbackup_" + f.stem for f in (ROOT / "docs" / pages).glob("*.md")}

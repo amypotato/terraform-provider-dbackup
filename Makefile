@@ -1,4 +1,4 @@
-VERSION := 0.1.0
+VERSION := 0.2.0
 PLATFORM := $(shell go env GOOS)_$(shell go env GOARCH)
 EXE := $(shell go env GOEXE)
 MIRROR ?= $(CURDIR)/.local-mirror

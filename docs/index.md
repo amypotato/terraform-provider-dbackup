@@ -1,6 +1,6 @@
 # DBackup provider
 
-Manage a DBackup instance with a tenant-scoped API key. This preview targets DBackup 5.1.0 and requires OpenTofu or Terraform 1.11 or newer.
+Manage a DBackup instance with a tenant-scoped API key. This provider targets DBackup 5.1.0 and requires OpenTofu or Terraform 1.11 or newer.
 
 ## Configure access
 
@@ -20,7 +20,7 @@ terraform {
   required_providers {
     dbackup = {
       source  = "local/dbackup"
-      version = "0.1.0"
+      version = "0.2.0"
     }
   }
 }

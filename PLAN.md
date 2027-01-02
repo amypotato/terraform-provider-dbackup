@@ -6,13 +6,13 @@ Manage a scheduled backup on an existing DBackup instance. Operators should be a
 
 The provider targets DBackup v5.1.0. See the [quick start](README.md), [generated reference](docs/reference.md), [tested versions](docs/compatibility.md) and [API discovery results](discovery/README.md). Check off work here when it lands on main.
 
-## Implemented in the preview
+## Implemented features
 
 - [x] Generate a Go client from the pinned OpenAPI document. Authenticate with tenant-scoped bearer keys and support provider aliases.
 - [x] Manage database, directory and combined jobs, ordered destinations, retention, schedules, notifications and encryption profile references.
 - [x] Manage connections, credentials, tenant membership, tenants, sharing and database assignment rules. Use write-only inputs and version counters for secret rotation.
 - [x] Look up existing objects, including templates, vault profiles and API key metadata.
-- [x] Test create, import, drift repair, refresh, destroy and upgrades from a pinned pre-release revision with both CLIs.
+- [x] Test create, import, drift repair, refresh, destroy and upgrades from a pinned release with both CLIs.
 - [x] Build and smoke-test packages on Linux, macOS and Windows for AMD64 and ARM64. Prepare signed checksums, attestations and SBOMs in the release workflow.
 
 ## Feature work and verification
