@@ -38,8 +38,8 @@ When changing a version, update the workflow and this table together. For a DBac
 
 ## Provider upgrades
 
-Run `make test-upgrade` from a checkout containing the `v0.1.0` release commit (`dcf5e3b`). CI runs this scenario on both newer CLI versions on Linux AMD64 and ARM64. The suite builds the pinned release and the working tree into a temporary mirror as `0.1.0` and `0.2.0`.
+Run `make test-upgrade` from a checkout containing the `v0.2.0` release commit (`40f5b16`). CI runs this scenario on both newer CLI versions on Linux AMD64 and ARM64. The suite builds the pinned release and the working tree into a temporary mirror as `0.2.0` and `0.2.1`.
 
-The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs and leave `config_lists` null on existing connections and `database_files` null on the existing source. A normal plan must then be empty and destroy must succeed.
+The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs and leave the new `database_files` attribute null on the existing source. A normal plan must then be empty and destroy must succeed.
 
 Both builds use resource schema version 0. This exercises backward compatibility with real saved state. When a resource changes schema version, keep the old fixture, implement the migration and check the expected new state explicitly.
