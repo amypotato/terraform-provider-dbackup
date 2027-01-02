@@ -57,6 +57,7 @@ OBSERVATIONS = {
     "live_databases": ('  source_id = "SOURCE_ID"\n', "database_names"),
     "scheduler": ("", "timezone"),
     "health": ("", "status"),
+    "jobs": ("", "job_ids"),
     "job_status": ('  job_id = "JOB_ID"\n', "last_status"),
     "connection_health": ('  adapter_id = "CONNECTION_ID"\n', "status"),
 }

@@ -30,3 +30,17 @@ data "dbackup_job_status" "scheduled" {
     }
   }
 }
+
+data "dbackup_jobs" "inventory" {
+  lifecycle {
+    postcondition {
+      condition = (
+        self.job_ids == toset([dbackup_job.backup.id]) &&
+        self.jobs[dbackup_job.backup.id].name == dbackup_job.backup.name &&
+        self.jobs[dbackup_job.backup.id].enabled == dbackup_job.backup.enabled &&
+        self.jobs[dbackup_job.backup.id].schedule == dbackup_job.backup.schedule
+      )
+      error_message = "The inventory must include the job both before and after pausing."
+    }
+  }
+}

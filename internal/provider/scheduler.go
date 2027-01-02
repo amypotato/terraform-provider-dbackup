@@ -67,16 +67,20 @@ func (r scheduledJob) nextRun() (types.String, error) {
 	return types.StringPointerValue(r.Overview.NextRunAt), nil
 }
 
+func (r scheduledJob) effectiveSchedule() types.String {
+	schedule := r.Schedule
+	if r.SchedulePreset != nil {
+		schedule = r.SchedulePreset.Schedule
+	}
+	return str(strings.TrimSpace(schedule))
+}
+
 func scheduledFields(_ context.Context, r scheduledJob) (lookupFields, error) {
 	next, err := r.nextRun()
 	if err != nil {
 		return nil, err
 	}
-	schedule := r.Schedule
-	if r.SchedulePreset != nil {
-		schedule = r.SchedulePreset.Schedule
-	}
-	return lookupFields{"schedule": str(strings.TrimSpace(schedule)), "enabled": types.BoolPointerValue(r.Enabled), "next_run_at": next}, nil
+	return lookupFields{"schedule": r.effectiveSchedule(), "enabled": types.BoolPointerValue(r.Enabled), "next_run_at": next}, nil
 }
 
 func jobLookup() func() datasource.DataSource {
