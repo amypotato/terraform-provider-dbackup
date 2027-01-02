@@ -219,6 +219,7 @@ For object lookups, supply exactly one of `name` or `id`. The lookup returns bot
 - [`dbackup_health`](data-sources/health.md)
 - [`dbackup_job`](data-sources/job.md)
 - [`dbackup_job_status`](data-sources/job_status.md)
+- [`dbackup_jobs`](data-sources/jobs.md)
 - [`dbackup_live_databases`](data-sources/live_databases.md)
 - [`dbackup_naming_template`](data-sources/naming_template.md)
 - [`dbackup_notification_channel`](data-sources/notification_channel.md)

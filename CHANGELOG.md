@@ -4,6 +4,7 @@
 
 ### Added
 
+- Inventory visible jobs by ID with `dbackup_jobs` and compare them with managed IDs.
 - Read the scheduler time zone, effective cron schedule and server-calculated next job run.
 - Read retention counts, event filters by channel, naming patterns, schedules and exclusion settings from template lookups.
 - Inspect SSH host key verification, saved fingerprints and endpoint matches without making a network probe.
