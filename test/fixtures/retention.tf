@@ -79,8 +79,8 @@ data "dbackup_retention_policy" "simple" {
   name = "Simple - 14 Days"
   lifecycle {
     postcondition {
-      condition     = self.mode == "SIMPLE" && self.keep_count == 14 && self.smart_counts == null
-      error_message = "Missing retention count."
+      condition     = self.mode == "SIMPLE" && self.keep_count == 14 && self.smart_counts == null && self.is_system && self.is_default == false
+      error_message = "Unexpected retention count or policy flags."
     }
   }
 }

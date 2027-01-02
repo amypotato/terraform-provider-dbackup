@@ -138,7 +138,7 @@ LOOKUPS = {
     "retention_policy": (
         "Keep All",
         "templates:read",
-        "Check `mode`, `keep_count` or `smart_counts` before using the policy ID in a job’s `destinations[].retention_policy_id`.",
+        "Check `is_default` and `is_system` independently. A built-in policy need not be the default. Check `mode`, `keep_count` or `smart_counts` before using the policy ID in a job’s `destinations[].retention_policy_id`.",
     ),
     "schedule_preset": (
         "Nightly",
