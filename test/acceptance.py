@@ -509,6 +509,17 @@ resource "dbackup_connection_share" "invalid" {
     assert state() == updated
     plan()
 
+    # Link one unmanaged, paused job. The managed job uses a direct channel.
+    template = next(t for t in api("/templates")["notifications"] if t["name"] == "Lab failures")
+    linked = api("/jobs", "POST", {
+        "name": "Linked job", "sourceId": source, "enabled": False,
+        "schedule": "0 2 * * *", "databases": ["orders"],
+        "destinations": [{"configId": primary["adapter_id"], "priority": 0,
+                          "retentionPolicyId": primary["retention_policy_id"]}],
+        "notificationTemplateIds": [template["id"]],
+    })["id"]
+    env["TF_VAR_linked_job_id"] = linked
+
     # Exercise by-ID reads against created fixtures without retaining them in state.
     refs = folder / "lookups.tf"
     refs.write_text(
@@ -529,8 +540,8 @@ resource "dbackup_connection_share" "invalid" {
         print('data "dbackup_health" "instance" {}', file=out)
         print(f'data "dbackup_job_status" "latest" {{ job_id = "{updated["dbackup_job"]["id"]}" }}', file=out)
         print(f'data "dbackup_connection_health" "source" {{ adapter_id = "{source}" }}', file=out)
+        print((ROOT / "test/fixtures/template.tf").read_text(), file=out)
         for kind, name in {
-            "notification_template": "Lab failures",
             "schedule_preset": "Lab daily",
             "exclude_pattern_preset": "Lab excludes",
             "api_key": "broad",
@@ -538,6 +549,8 @@ resource "dbackup_connection_share" "invalid" {
             print(f'data "dbackup_{kind}" "by_name" {{ name = "{name}" }}', file=out)
     plan()
     refs.unlink()
+    del env["TF_VAR_linked_job_id"]
+    api("/jobs/" + linked, "DELETE")
     # Keep a sibling assignment as a control across writes and deletion.
     server = api("/adapters", "POST", {
         "type": "database", "adapterId": "mysql", "name": "Manual assignments",

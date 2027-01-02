@@ -25,6 +25,7 @@ type templateRow struct {
 	}
 	Schedule, Pattern                       string
 	Channels                                []struct{ ConfigID, Events string }
+	JobIDs                                  []string
 	Patterns, Groups, ExcludedGroupPatterns []string
 }
 
@@ -46,6 +47,9 @@ func templateLookups() []func() datasource.DataSource {
 		{"naming_template", "naming", map[string]schema.Attribute{"pattern": schema.StringAttribute{Computed: true, Description: "Backup file name pattern."}}},
 		{"schedule_preset", "schedules", map[string]schema.Attribute{"schedule": schema.StringAttribute{Computed: true, Description: "Cron expression in the scheduler time zone."}}},
 		{"notification_template", "notifications", map[string]schema.Attribute{
+			"is_default":        schema.BoolAttribute{Computed: true, Description: "Whether this is the tenant default notification template. Null if unreported."},
+			"is_system":         schema.BoolAttribute{Computed: true, Description: "Whether DBackup supplies this template. Null if unreported."},
+			"job_ids":           names("Jobs explicitly linked to this template, including paused jobs. Empty when there are no links. Requires only templates:read."),
 			"channel_ids":       names("Bound notification channel IDs."),
 			"events_by_channel": schema.MapAttribute{Computed: true, ElementType: types.SetType{ElemType: types.StringType}, Description: "Event filters keyed by channel ID, e.g. FAILED and PARTIAL. No channel settings."}}},
 		{"exclude_pattern_preset", "excludes", map[string]schema.Attribute{
@@ -136,6 +140,18 @@ func (r templateRow) notifications() (lookupFields, error) {
 	if r.Channels == nil {
 		return nil, errors.New("missing notification channels")
 	}
+	if r.JobIDs == nil {
+		return nil, errors.New("missing notification template job associations")
+	}
+	for _, id := range r.JobIDs {
+		if !client.ValidID(id) {
+			return nil, errors.New("invalid job ID in notification template")
+		}
+	}
+	jobs, err := observedStrings(r.JobIDs)
+	if err != nil {
+		return nil, err
+	}
 	var ids []string
 	events := map[string]attr.Value{}
 	for _, ch := range r.Channels {
@@ -157,5 +173,8 @@ func (r templateRow) notifications() (lookupFields, error) {
 	if d.HasError() {
 		return nil, errors.New("cannot map channel events")
 	}
-	return lookupFields{"channel_ids": channels, "events_by_channel": m}, nil
+	return lookupFields{
+		"channel_ids": channels, "events_by_channel": m, "job_ids": jobs,
+		"is_default": types.BoolPointerValue(r.IsDefault), "is_system": types.BoolPointerValue(r.IsSystem),
+	}, nil
 }

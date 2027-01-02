@@ -157,7 +157,7 @@ LOOKUPS = {
     "notification_template": (
         "Failed jobs",
         "templates:read",
-        "Check `events_by_channel` by channel ID, then use the template ID in `notification_template_ids`. Omit direct notification channels from that job.",
+        "Check `events_by_channel` by channel ID and `job_ids` for explicit associations. A default template does not establish global event routing. Use the template ID in `notification_template_ids` and omit direct notification channels from that job.",
     ),
     "exclude_pattern_preset": (
         "Temporary files",
