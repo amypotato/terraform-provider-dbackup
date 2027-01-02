@@ -79,25 +79,25 @@ After merging the release PR, fetch the reviewed commit from `main` and confirm 
 
 ```sh
 git fetch origin main --tags
-git tag -a v0.2.1 REVIEWED_COMMIT_SHA -m "DBackup provider 0.2.1"
-git push origin refs/tags/v0.2.1
+git tag -a v0.3.0 REVIEWED_COMMIT_SHA -m "DBackup provider 0.3.0"
+git push origin refs/tags/v0.3.0
 ```
 
 The workflow uses `gh release create --verify-tag` with the built-in token and marks prerelease tags as prereleases. Do not move an existing tag. Publish a new version for any binary change.
 
-For version `0.2.1`, check the GitHub Release contains all fifteen assets.
+For version `0.3.0`, check the GitHub Release contains all fifteen assets.
 
-- Six `terraform-provider-dbackup_0.2.1_OS_ARCH.zip` archives for Linux, macOS and Windows on AMD64 and ARM64
+- Six `terraform-provider-dbackup_0.3.0_OS_ARCH.zip` archives for Linux, macOS and Windows on AMD64 and ARM64
 - Six corresponding `*.zip.spdx.json` dependency inventories
-- `terraform-provider-dbackup_0.2.1_manifest.json` declaring protocol 6.0
-- `terraform-provider-dbackup_0.2.1_SHA256SUMS` covering the archives, SBOMs and manifest
-- `terraform-provider-dbackup_0.2.1_SHA256SUMS.sig` containing a detached GPG signature
+- `terraform-provider-dbackup_0.3.0_manifest.json` declaring protocol 6.0
+- `terraform-provider-dbackup_0.3.0_SHA256SUMS` covering the archives, SBOMs and manifest
+- `terraform-provider-dbackup_0.3.0_SHA256SUMS.sig` containing a detached GPG signature
 
 After downloading the fifteen assets, verify the signature against the expected public key and check the files.
 
 ```sh
-gpg --verify terraform-provider-dbackup_0.2.1_SHA256SUMS.sig terraform-provider-dbackup_0.2.1_SHA256SUMS
-shasum -a 256 -c terraform-provider-dbackup_0.2.1_SHA256SUMS
+gpg --verify terraform-provider-dbackup_0.3.0_SHA256SUMS.sig terraform-provider-dbackup_0.3.0_SHA256SUMS
+shasum -a 256 -c terraform-provider-dbackup_0.3.0_SHA256SUMS
 ```
 
 Compare the primary and signing fingerprints with the expected release keys. To independently [verify provenance](https://cli.github.com/manual/gh_attestation_verify) with GitHub CLI, substitute the actual repository and the full commit SHA reviewed for the tag. Run this from the directory containing the downloaded files.
@@ -105,10 +105,10 @@ Compare the primary and signing fingerprints with the expected release keys. To 
 ```sh
 repo=OWNER/terraform-provider-dbackup
 commit=REVIEWED_COMMIT_SHA
-for asset in terraform-provider-dbackup_0.2.1_*; do
+for asset in terraform-provider-dbackup_0.3.0_*; do
   gh attestation verify "$asset" --repo "$repo" \
     --signer-workflow "$repo/.github/workflows/release.yml" \
-    --source-ref refs/tags/v0.2.1 --source-digest "$commit" \
+    --source-ref refs/tags/v0.3.0 --source-digest "$commit" \
     --deny-self-hosted-runners || exit 1
 done
 ```
@@ -126,7 +126,7 @@ terraform {
   required_providers {
     dbackup = {
       source  = "your-namespace/dbackup"
-      version = "0.2.1"
+      version = "0.3.0"
     }
   }
 }

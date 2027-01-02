@@ -37,6 +37,10 @@ Follow the [release guide](docs/releasing.md).
 - [ ] Publish a stable release, register the public key and provider in the OpenTofu Registry and exercise a clean install without a mirror.
 - [ ] Move the state upgrade baseline to a published release.
 
+## Upstream dependency
+
+Global notification routing requires an authenticated DBackup API for default channel IDs, event overrides, enabled flags, user notification modes and reminder intervals. Track this separately from job templates. Verify platform access and inheritance before adding a provider data source. See [API observations](docs/api-contract.md#global-settings-and-notification-routing).
+
 ## Further checks
 
 Exercise minimum permissions and tenant boundaries, credential rotation against a real service, notification delivery to a local fixture and collection reads at normal quotas. Recheck API behavior and the compatibility matrix before supporting other DBackup versions.

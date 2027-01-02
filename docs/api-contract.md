@@ -31,13 +31,25 @@ The provider uses fixed additional reads for `/templates`, `/vault/keys`, `/api-
 
 `health` reads `GET /health`. `connection_health` reads `GET /adapters/{id}/health-history?limit=1` and omits error messages. `job_status` verifies visibility with `GET /jobs` before reading `GET /jobs/{id}/runs`, since an inaccessible ID can otherwise look like a job with no runs. The newest run comes last in v5.1.0. No data source executes jobs or initiates health probes.
 
+## Notification and credential inventories
+
+Each inventory uses one list request, including when names repeat. An empty list produces a known empty set and map. A denied read or duplicate ID fails the lookup.
+
+| Data source | Request | Grant | Scope |
+|---|---|---|---|
+| `dbackup_notification_channels` | `GET /adapters?type=notification` | `notifications:read` | Visible channels and saved health. Shared channels omit credential references. |
+| `dbackup_credentials` and `dbackup_credential` | `GET /credentials` | `credentials:read` | Profile metadata, descriptions and known presence flags. Descriptions are plain text in state. |
+| `dbackup_notification_template` | `GET /templates` | `templates:read` | The template’s flags, channel filters and explicit job links. No job list request is needed. |
+
+A non-admin tenant key with only `templates:read` returned a linked paused job’s ID on both 5.1.0 and 5.2.0. The same key received HTTP 403 for `GET /jobs`.
+
 ## Global settings and notification routing
 
 `dbackup_settings` reads [GET /settings/system-tasks](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/app/api/settings/system-tasks/route.ts) with `settings:read`. Each row includes the scheduler timezone. The read exposes task configuration only. It never runs a task or downloads the configuration database. Use `dbackup_scheduler` for the timezone alone without the settings grant.
 
 On a disposable 5.1.0 instance the settings key could read 11 tasks. The configuration backup task is visible even though changing or starting it requires a platform-admin session.
 
-DBackup renders global default channels and event overrides from its [dashboard settings model](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/services/system/settings-model.ts) and saves them through [UI server actions](https://github.com/Skyfay/DBackup/blob/v5.1.0/src/app/actions/settings/notification-settings.ts). No API-key route for these settings exists in this release. Manage system event routing in the DBackup UI. Notification logs show past activity and cannot establish current routing. Job templates and channel configuration remain independent of these settings.
+DBackup renders global default channels and event overrides from its [dashboard settings model](https://github.com/Skyfay/DBackup/blob/v5.2.0/src/services/system/settings-model.ts) and saves them through [UI server actions](https://github.com/Skyfay/DBackup/blob/v5.2.0/src/app/actions/settings/notification-settings.ts). Neither 5.1.0 nor 5.2.0 exposes these settings through an API-key route. Manage system event routing in the DBackup UI. Notification logs show past activity and cannot establish current routing. Job templates and channel configuration remain independent of these settings.
 
 ## Job fields
 

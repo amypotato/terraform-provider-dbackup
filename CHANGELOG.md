@@ -2,11 +2,21 @@
 
 ## Unreleased
 
+## v0.3.0 — 2027-01-02
+
+This release adds two inventories and extends notification template and credential lookups. The provider now supports [11 managed resources and 26 data sources](docs/reference.md) on DBackup 5.1.0 and 5.2.0.
+
 ### Added
 
 - Check `is_default`, `is_system` and linked `job_ids` on [notification templates](docs/data-sources/notification_template.md) using only `templates:read`.
 - Inventory visible credential profiles with [`dbackup_credentials`](docs/data-sources/credentials.md) and read descriptions through both the inventory and the [single-profile lookup](docs/data-sources/credential.md). Descriptions are stored in state.
 - List visible notification channels with [`dbackup_notification_channels`](docs/data-sources/notification_channels.md). Compare IDs across owned and shared channels and inspect saved health status without triggering a check.
+
+### Upgrading from v0.2.1
+
+No manual state migration is required. If you pinned `0.2.1`, update the constraint to `0.3.0`, run `tofu init -upgrade` or `terraform init -upgrade`, then review the plan.
+
+Existing credential lookups will store descriptions in state on refresh. Remove secrets from descriptions before upgrading. The new inventories are opt-in. Template associations describe job notifications. [Global event routing](docs/api-contract.md#global-settings-and-notification-routing) remains a dashboard setting.
 
 ## v0.2.1 — 2027-01-02
 
