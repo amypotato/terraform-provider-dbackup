@@ -172,6 +172,7 @@ A DBackup database connection. Use a saved credential or write-only secrets.
 | `config` | `map(string)` | optional | Non-secret scalar settings using DBackup field names. Booleans and ports are converted on write. |
 | `config_lists` | `map(list(string))` | optional | Public ordered lists of strings. Use to for email recipients or database for MySQL, MariaDB, Postgres, MongoDB, MSSQL, Azure SQL, D1 and Firebird. Each key belongs in only one settings map. |
 | `credential_id` | `string` | optional | Existing primary credential. |
+| `database_files` | `map(string)` | optional | Database names mapped to file paths for SQLite over SSH (DBackup 5.2.0) or Firebird. Use the names in job databases. For a single SQLite file, config.path remains supported instead. |
 | `id` | `string` | computed | Stable DBackup identifier used for import. |
 | `name` | `string` | required | Connection name. |
 | `secrets_wo` | `map(string)` | optional, sensitive, write only | Inline secret fields such as password or webhookUrl. Never stored in state. |

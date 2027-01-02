@@ -1,6 +1,6 @@
 # dbackup_source (Data Source)
 
-Find one source visible in this tenant. The lookup requires `sources:view`. Set a job’s `source_id` to the database connection ID.
+Find one source visible in this tenant. The lookup requires `sources:view`. Set a job’s `source_id` to the database connection ID. For SQLite or Firebird, `keys(data.dbackup_source.example.database_files)` lists the saved database names without contacting the database server. A single SQLite `config.path` uses its filename.
 
 ## Example usage
 
@@ -23,6 +23,8 @@ Supply exactly one of `name` or `id`. Names are case-sensitive. If several objec
 | `adapter` | `string` | computed | DBackup adapter identifier. |
 | `config` | `map(string)` | computed | Allowlisted public settings as strings, including SQLite path, local basePath and SFTP host, port, username and pathPrefix. Null for provided connections. Secrets, URLs and unknown fields are omitted. |
 | `credential_id` | `string` | computed | Visible primary credential reference. |
+| `database_files` | `map(string)` | computed | Saved SQLite or Firebird file paths by database name. A legacy SQLite path uses its filename as the name. Null for other or provided sources. |
+| `health_check_interval_minutes` | `number` | computed | Saved override for checks after a successful connection check (DBackup 5.2.0). Null when inherited or unavailable. |
 | `host_local` | `bool` | computed | Marked host-local by DBackup. Null for provided connections. |
 | `id` | `string` | optional, computed | Object ID. |
 | `name` | `string` | optional, computed | Exact, case-sensitive name. |

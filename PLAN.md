@@ -4,7 +4,7 @@
 
 Manage a scheduled backup on an existing DBackup instance. Operators should be able to import a job, change its schedule, repair drift and remove the job while keeping existing backups accessible.
 
-The provider targets DBackup v5.1.0. See the [quick start](README.md), [generated reference](docs/reference.md), [tested versions](docs/compatibility.md) and [API discovery results](discovery/README.md). Check off work here when it lands on main.
+The provider supports DBackup 5.1.0 and 5.2.0. See the [quick start](README.md), [generated reference](docs/reference.md), [tested versions](docs/compatibility.md) and [API discovery results](discovery/README.md). Check off work here when it lands on main.
 
 ## Implemented features
 

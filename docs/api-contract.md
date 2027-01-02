@@ -1,6 +1,12 @@
-# DBackup v5.1.0 API mapping
+# DBackup 5.1.0 and 5.2.0 API mapping
 
 The provider builds on the [generated client](../internal/client/api/README.md). The [HTTP wrapper](../internal/client/client.go) owns authentication, timeouts, retries and response checks. Resource-specific mappings live in [internal/provider](../internal/provider). Paths below are relative to the configured endpoint, including its `/api` suffix.
+
+## DBackup 5.2.0
+
+The generated client uses the [5.2.0 schema](../internal/client/api/README.md). The new restore-target operation stays outside the provider lifecycle. Existing single-file SQLite sources keep their `config.path` in state. The [SQLite adapter](https://github.com/Skyfay/DBackup/blob/v5.2.0/src/lib/adapters/database/sqlite/databases.ts) also accepts `config.databases` as an array of name and path pairs. The provider maps those pairs to `database_files`, as it does for Firebird. Jobs and assignments refer to the names.
+
+Connection data sources read the saved `metadata.healthCheckIntervalMinutes` override for healthy connections. A null result can mean inheritance, an older server or unavailable metadata. The provider leaves metadata untouched on edits because replacing it could discard unrelated settings.
 
 ## Ownership and refresh
 

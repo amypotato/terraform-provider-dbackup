@@ -1,4 +1,4 @@
-"""Notes that the protocol schema cannot express, based on DBackup 5.1.0."""
+"""Notes that the protocol schema cannot express, based on DBackup 5.1.0 and 5.2.0."""
 
 SHARING = (
     "A sharing-enabled tenant with `platform-sharing:read` and `platform-sharing:write`"
@@ -24,7 +24,11 @@ RESOURCES = {
     "source": (
         "CONNECTION_ID",
         "`sources:view`, `sources:read` and `sources:write`",
-        "Pass the connection ID to a job’s `source_id`. Set up host-local sources in the DBackup UI and reference their IDs where permitted.",
+        "Pass the connection ID to a job’s `source_id`. For SQLite over SSH on DBackup 5.2.0 or Firebird, "
+        'set `database_files = { orders = "/srv/orders.db", audit = "/srv/audit.db" }`. '
+        "Use the map keys in the job’s `databases` set. Keep those names stable when moving files. "
+        "For a single SQLite file, you can still set `config.path` and omit `database_files`. "
+        "Set up host-local sources in the DBackup UI and reference their IDs where permitted.",
     ),
     "directory_source": (
         "CONNECTION_ID",
@@ -83,7 +87,7 @@ LOOKUPS = {
     "source": (
         "Orders database",
         "sources:view",
-        "Set a job’s `source_id` to the database connection ID.",
+        "Set a job’s `source_id` to the database connection ID. For SQLite or Firebird, `keys(data.dbackup_source.example.database_files)` lists the saved database names without contacting the database server. A single SQLite `config.path` uses its filename.",
     ),
     "directory_source": (
         "Daily exports",
