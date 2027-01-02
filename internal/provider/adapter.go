@@ -218,7 +218,7 @@ func validateAdapter(_ context.Context, s *adapterState) error {
 func (a connectionKind) resource() resource.Resource {
 	id := textAttr("DBackup adapter identifier. Changes replace the connection.", true, true)
 	id.Validators = []validator.String{stringvalidator.OneOf(kinds[a.kind]...)}
-	return &managed[adapterState]{
+	base := &managed[adapterState]{
 		name:        a.name,
 		description: "A DBackup " + a.kind + " connection. Use a saved credential or write-only secrets.",
 		attrs: attributes{
@@ -238,9 +238,17 @@ func (a connectionKind) resource() resource.Resource {
 			return client.Done(c.DeleteAdapter(ctx, s.ID.ValueString()))
 		},
 	}
+	if a.kind == "database" {
+		return a.sourceResource(base)
+	}
+	return base
 }
 
 func (a connectionKind) save(ctx context.Context, c *client.Client, p, old, cfg *adapterState) (string, error) {
+	return a.saveConnection(ctx, c, p, old, cfg, nil, false)
+}
+
+func (a connectionKind) saveConnection(ctx context.Context, c *client.Client, p, old, cfg *adapterState, files []databaseFile, filesChanged bool) (string, error) {
 	if e := validateAdapter(ctx, cfg); e != nil {
 		return "", e
 	}
@@ -248,10 +256,13 @@ func (a connectionKind) save(ctx context.Context, c *client.Client, p, old, cfg 
 	// Let DBackup preserve saved secrets on public edits. A changed
 	// address requires an explicit rotation before reuse is safe.
 	rotate := old == nil || (!p.Version.IsNull() && !p.Version.Equal(old.Version))
-	if rotate || !p.Config.Equal(old.Config) || !p.ConfigLists.Equal(old.ConfigLists) {
+	if rotate || filesChanged || !p.Config.Equal(old.Config) || !p.ConfigLists.Equal(old.ConfigLists) {
 		opts, e := options(p)
 		if e != nil {
 			return "", e
+		}
+		if len(files) > 0 {
+			opts["databases"] = files
 		}
 		if rotate {
 			for k, v := range stringMap(cfg.Secrets) {
@@ -279,6 +290,10 @@ func (a connectionKind) save(ctx context.Context, c *client.Client, p, old, cfg 
 }
 
 func (a connectionKind) read(ctx context.Context, c *client.Client, s *adapterState) error {
+	return a.readConnection(ctx, c, s, nil)
+}
+
+func (a connectionKind) readConnection(ctx context.Context, c *client.Client, s *adapterState, files *types.Map) error {
 	rows, e := a.list(ctx, c)
 	if e != nil {
 		return e
@@ -293,6 +308,17 @@ func (a connectionKind) read(ctx context.Context, c *client.Client, s *adapterSt
 		var fields map[string]any
 		if json.Unmarshal([]byte(v.Config), &fields) != nil || fields == nil {
 			return errors.New("unexpected connection configuration")
+		}
+		if files != nil {
+			*files = types.MapNull(types.StringType)
+			if fileAdapter(v.AdapterID) {
+				mapped, err := readDatabaseFiles(ctx, v.AdapterID, fields)
+				if err != nil {
+					return err
+				}
+				*files = mapped
+				delete(fields, "databases")
+			}
 		}
 		public := map[string]string{}
 		lists := map[string][]string{}

@@ -128,7 +128,7 @@ func lookups() []func() datasource.DataSource {
 		list = append(list, detailLookup(name, nil, fn, func(r client.Ref) client.Ref { return r }, nil))
 	}
 	for _, a := range connectionKinds {
-		list = append(list, detailLookup(a.name, connectionAttributes(), a.list, func(r remoteAdapter) client.Ref { return r.Ref }, connectionFields))
+		list = append(list, detailLookup(a.name, connectionAttributes(a.kind), a.list, func(r remoteAdapter) client.Ref { return r.Ref }, connectionFields))
 	}
 	list = append(list, credentialLookup())
 	add("tenant", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {

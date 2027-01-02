@@ -34,7 +34,7 @@ function prepare() {
     .run(JSON.stringify({sshHostKeys:{primary}}))
   db.prepare('INSERT INTO DatabaseListCache (adapterConfigId,databasesJson,readAt,attemptedAt) VALUES (?,?,?,?)')
     .run('lab-source',JSON.stringify([{name:'marker.sqlite',tableCount:1}]),Date.now(),Date.now())
-  // Seed the disposable vault using the v5.1.0 envelope for a random key.
+  // Seed the disposable vault using the DBackup envelope for a random key.
   const iv = randomBytes(16)
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(process.env.ENCRYPTION_KEY, 'hex'), iv)
   const sealed = cipher.update(randomBytes(32).toString('hex'), 'utf8', 'hex') + cipher.final('hex')

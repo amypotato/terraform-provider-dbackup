@@ -51,7 +51,11 @@ data "dbackup_source" "sqlite" {
   id = "lab-source"
   lifecycle {
     postcondition {
-      condition     = self.adapter == "sqlite" && self.host_local && !self.provided && self.config["path"] == "/backups/marker.sqlite"
+      condition = (
+        self.adapter == "sqlite" && self.host_local && !self.provided &&
+        self.config["path"] == "/backups/marker.sqlite" &&
+        self.database_files["marker.sqlite"] == self.config["path"]
+      )
       error_message = "Missing local SQLite configuration."
     }
   }

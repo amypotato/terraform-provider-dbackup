@@ -176,6 +176,12 @@ jobs:
           "$CLI" fmt -check -recursive
           python3 test/acceptance.py "$CLI"
 
+      - name: Check compatibility with DBackup 5.1.0
+        if: matrix.current && matrix.runner == 'ubuntu-24.04'
+        env:
+          CLI: ${{ matrix.cli }}
+        run: python3 test/acceptance.py "$CLI" --dbackup 5.1.0
+
       - name: Check state from the previous provider
         if: matrix.current
         env:
