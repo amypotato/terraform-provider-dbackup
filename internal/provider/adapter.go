@@ -47,7 +47,12 @@ type adapterState struct {
 type remoteAdapter struct {
 	client.Ref
 	AdapterID, Type, StorageRole, Config, Metadata, PrimaryCredentialID, SSHCredentialID, HostLocal string
+	LastStatus, LastHealthCheck                                                                     string
 	Provided                                                                                        json.RawMessage
+}
+
+func (r remoteAdapter) isProvided() bool {
+	return len(r.Provided) > 0 && string(r.Provided) != "null" && string(r.Provided) != "false"
 }
 
 func (a connectionKind) list(ctx context.Context, c *client.Client) ([]remoteAdapter, error) {

@@ -54,7 +54,7 @@ func publicKeys(adapter string) []string {
 }
 
 func connectionFields(ctx context.Context, r remoteAdapter) (lookupFields, error) {
-	provided := len(r.Provided) > 0 && string(r.Provided) != "null" && string(r.Provided) != "false"
+	provided := r.isProvided()
 	result := lookupFields{
 		"health_check_interval_minutes": types.Int64Null(),
 		"ssh_host_key":                  types.ObjectNull(hostKeyType().AttrTypes),

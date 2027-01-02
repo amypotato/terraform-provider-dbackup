@@ -524,6 +524,7 @@ resource "dbackup_connection_share" "invalid" {
         )
     )
     with refs.open("a") as out:
+        print((ROOT / "test/fixtures/channels.tf").read_text(), file=out)
         print((ROOT / "test/fixtures/credential.tf").read_text(), file=out)
         print('data "dbackup_health" "instance" {}', file=out)
         print(f'data "dbackup_job_status" "latest" {{ job_id = "{updated["dbackup_job"]["id"]}" }}', file=out)
