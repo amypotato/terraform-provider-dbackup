@@ -9,7 +9,7 @@ The provider uses plugin protocol 6. The acceptance suite defaults to DBackup **
 
 The examples require 1.11 or newer for write-only arguments. Use ID imports on Terraform versions before 1.12. Intermediate releases and other DBackup versions are outside the matrix.
 
-Both CLIs run the same resource and lookup fixtures. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It scans for synthetic secrets in CLI output, the saved creation plan and state. On 5.2.0, the multi-file SQLite fixture checks alias discovery, path changes, preservation of a health check override and import. It uses a synthetic SSH endpoint and needs no SSH server. A separate local single-file SQLite fixture tests encryption and retrieval after job deletion. The test operator runs the job directly with a separate key inside the isolated container. Restore and notification delivery remain untested.
+Both CLIs run the same resource and lookup fixtures. The suite checks creation, import, updates, replacement, drift repair, deletion and clean plans. It compares channel and credential inventories with the saved fixtures and checks template associations before and after a paused job is deleted. It scans for synthetic secrets in CLI output, the saved creation plan and state. On 5.2.0, the multi-file SQLite fixture checks alias discovery, path changes, preservation of a health check override and import. It uses a synthetic SSH endpoint and needs no SSH server. A separate local single-file SQLite fixture tests encryption and retrieval after job deletion. The test operator runs the job directly with a separate key inside the isolated container. Restore and notification delivery remain untested.
 
 ## Build and package coverage
 
@@ -38,8 +38,8 @@ When changing a version, update the workflow and this table together. For a DBac
 
 ## Provider upgrades
 
-Run `make test-upgrade` from a checkout containing the `v0.2.0` release commit (`40f5b16`). CI runs this scenario on both newer CLI versions on Linux AMD64 and ARM64. The suite builds the pinned release and the working tree into a temporary mirror as `0.2.0` and `0.2.1`.
+Run `make test-upgrade` from a checkout containing the `v0.2.1` release commit (`ce457dc`). CI runs this scenario on both newer CLI versions on Linux AMD64 and ARM64. The suite builds the pinned release and the working tree into a temporary mirror as `0.2.1` and `0.3.0`.
 
-The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs and leave the new `database_files` attribute null on the existing source. A normal plan must then be empty and destroy must succeed.
+The earlier build creates the ten managed objects in its acceptance configuration. The CLI then selects the current build with `init -upgrade`. A plan with refresh disabled must be empty. A refresh-only apply must preserve all existing attributes and IDs. A normal plan must then be empty and destroy must succeed.
 
 Both builds use resource schema version 0. This exercises backward compatibility with real saved state. When a resource changes schema version, keep the old fixture, implement the migration and check the expected new state explicitly.
