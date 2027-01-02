@@ -1124,6 +1124,30 @@ func (e GetDatabaseTableDataJSONBodySortDir) Valid() bool {
 	}
 }
 
+// Defines values for CheckRestoreTargets200JSONResponseBodyDataTargetsState.
+const (
+	New       CheckRestoreTargets200JSONResponseBodyDataTargetsState = "new"
+	Saved     CheckRestoreTargets200JSONResponseBodyDataTargetsState = "saved"
+	Unchecked CheckRestoreTargets200JSONResponseBodyDataTargetsState = "unchecked"
+	Unsaved   CheckRestoreTargets200JSONResponseBodyDataTargetsState = "unsaved"
+)
+
+// Valid indicates whether the value is a known member of the CheckRestoreTargets200JSONResponseBodyDataTargetsState enum.
+func (e CheckRestoreTargets200JSONResponseBodyDataTargetsState) Valid() bool {
+	switch e {
+	case New:
+		return true
+	case Saved:
+		return true
+	case Unchecked:
+		return true
+	case Unsaved:
+		return true
+	default:
+		return false
+	}
+}
+
 // Defines values for BulkDeleteCredentialProfilesJSONBodyAction.
 const (
 	BulkDeleteCredentialProfilesJSONBodyActionDelete BulkDeleteCredentialProfilesJSONBodyAction = "delete"
@@ -2715,6 +2739,9 @@ type NotificationStats struct {
 
 // RestoreRequest defines model for RestoreRequest.
 type RestoreRequest struct {
+	// AddToConnection SQLite and Firebird only. Adds the new files to the connection once the restore is done, so its jobs can back them up. A SQLite file that was there before is not added. Needs the same rights as a change of the connection.
+	AddToConnection *bool `json:"addToConnection,omitempty"`
+
 	// DatabaseMapping Which databases to restore and under which names. Either an object of renames, `{ "old_name": "new_name" }`, which restores exactly the databases it names, or a list of entries where only entries with `selected: true` are restored. Omit it to restore every database in the backup.
 	//
 	//
@@ -2729,6 +2756,9 @@ type RestoreRequest struct {
 	// OverwriteCustomerDatabases Confirms that the restore overwrites databases of a shared server that customers hold now. Without `true` such a restore answers `400` before anything touches the server. Without a `databaseMapping` or `targetDatabaseName` the restore writes every database of the backup, so it asks as soon as a customer holds any database of the server.
 	OverwriteCustomerDatabases *bool `json:"overwriteCustomerDatabases,omitempty"`
 
+	// OverwriteUnsavedFiles SQLite and Firebird only. Confirms that the restore replaces a file that is there and that the connection does not save. A Firebird path that is no saved database always needs it, since Firebird does not tell whether a file is there. Without `true` such a restore answers `400` before anything starts.
+	OverwriteUnsavedFiles *bool `json:"overwriteUnsavedFiles,omitempty"`
+
 	// PrivilegedAuth Elevated credentials for CREATE DATABASE permissions
 	PrivilegedAuth *struct {
 		Password *string `json:"password,omitempty"`
@@ -2738,7 +2768,7 @@ type RestoreRequest struct {
 	// Scope Which half of a combined (database + directory) archive to restore. Omitting `databaseMapping` or `directoryMapping` means "restore all of them", so a restore that should leave one half untouched has to say so here.
 	Scope *RestoreRequestScope `json:"scope,omitempty"`
 
-	// TargetDatabaseName Override target DB name (single-DB backups)
+	// TargetDatabaseName Override target DB name (single-DB backups). For SQLite a file name without a folder, for Firebird a saved database or a whole path, which follows the rules of `targetPath`.
 	TargetDatabaseName *string `json:"targetDatabaseName,omitempty"`
 
 	// TargetSourceId Target database adapter ID. Required whenever the restore includes at least one database - so not for a directory-only backup, nor at `scope: files`.
@@ -2753,8 +2783,13 @@ type RestoreRequestDatabaseMapping1 = []struct {
 	OriginalName string `json:"originalName"`
 	Selected     *bool  `json:"selected,omitempty"`
 
-	// TargetName Defaults to originalName
+	// TargetName Defaults to originalName. For SQLite a file name without a folder.
 	TargetName *string `json:"targetName,omitempty"`
+
+	// TargetPath SQLite and Firebird only, in place of `targetName`: the absolute path of the file to restore into, without `.` or `..` folders. Missing folders are created for SQLite, Firebird needs the folder to exist.
+	//
+	// Example: /data/restore/shop.db
+	TargetPath *string `json:"targetPath,omitempty"`
 }
 
 // RestoreRequest_DatabaseMapping Which databases to restore and under which names. Either an object of renames, `{ "old_name": "new_name" }`, which restores exactly the databases it names, or a list of entries where only entries with `selected: true` are restored. Omit it to restore every database in the backup.
@@ -3619,6 +3654,22 @@ type GetHealthHistoryParams struct {
 	From *time.Time `form:"from,omitempty" json:"from,omitempty"`
 }
 
+// CheckRestoreTargetsJSONBody defines body for CheckRestoreTargets for application/json ContentType.
+type CheckRestoreTargetsJSONBody struct {
+	// Databases Empty asks only for the rights.
+	Databases *[]struct {
+		// OriginalName The database in the backup
+		OriginalName string  `json:"originalName"`
+		TargetName   *string `json:"targetName,omitempty"`
+
+		// TargetPath In place of `targetName`, see `databaseMapping` of the restore
+		TargetPath *string `json:"targetPath,omitempty"`
+	} `json:"databases,omitempty"`
+}
+
+// CheckRestoreTargets200JSONResponseBodyDataTargetsState defines model for CheckRestoreTargets200JSONResponseBody.Data.Targets.State.
+type CheckRestoreTargets200JSONResponseBodyDataTargetsState string
+
 // ShareConnectionJSONBody defines body for ShareConnection for application/json ContentType.
 type ShareConnectionJSONBody struct {
 	// AllTenants Every other tenant, the ones made later too
@@ -4162,6 +4213,9 @@ type AssignDatabasesJSONRequestBody AssignDatabasesJSONBody
 
 // AddAssignmentRuleJSONRequestBody defines body for AddAssignmentRule for application/json ContentType.
 type AddAssignmentRuleJSONRequestBody AddAssignmentRuleJSONBody
+
+// CheckRestoreTargetsJSONRequestBody defines body for CheckRestoreTargets for application/json ContentType.
+type CheckRestoreTargetsJSONRequestBody CheckRestoreTargetsJSONBody
 
 // ShareConnectionJSONRequestBody defines body for ShareConnection for application/json ContentType.
 type ShareConnectionJSONRequestBody ShareConnectionJSONBody
@@ -5394,6 +5448,28 @@ type ClientInterface interface {
 	// Corresponds with GET /adapters/{id}/health-history (the `GetHealthHistory` operationId).
 	GetHealthHistory(ctx context.Context, id ResourceId, params *GetHealthHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error)
 
+	// CheckRestoreTargetsWithBody Check Restore Targets
+	//
+	// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+	//
+	// **Required permission:** `storage:restore` and `sources:view`
+	//
+	// Takes any type of body and a specified content type.
+	//
+	// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+	CheckRestoreTargetsWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error)
+
+	// CheckRestoreTargets Check Restore Targets
+	//
+	// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+	//
+	// **Required permission:** `storage:restore` and `sources:view`
+	//
+	// Takes a body of the `application/json` content type.
+	//
+	// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+	CheckRestoreTargets(ctx context.Context, id ResourceId, body CheckRestoreTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error)
+
 	// GetConnectionShare Connection Sharing
 	//
 	// Who gets a destination or a notification channel of the tenant of the request: every other
@@ -6171,6 +6247,8 @@ type ClientInterface interface {
 	// - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 	// - A version guard prevents restoring newer dump formats to older database servers.
 	// - `databaseMapping` allows renaming databases during multi-DB restores.
+	// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+	// - A connection whose setting Restore target is switched off answers `400`.
 	// - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 	//
 	// **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -6187,6 +6265,8 @@ type ClientInterface interface {
 	// - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 	// - A version guard prevents restoring newer dump formats to older database servers.
 	// - `databaseMapping` allows renaming databases during multi-DB restores.
+	// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+	// - A connection whose setting Restore target is switched off answers `400`.
 	// - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 	//
 	// **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -7641,6 +7721,48 @@ func (c *Client) ListAdapterDatabases(ctx context.Context, id ResourceId, reqEdi
 // Corresponds with GET /adapters/{id}/health-history (the `GetHealthHistory` operationId).
 func (c *Client) GetHealthHistory(ctx context.Context, id ResourceId, params *GetHealthHistoryParams, reqEditors ...RequestEditorFn) (*http.Response, error) {
 	req, err := NewGetHealthHistoryRequest(c.Server, id, params)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckRestoreTargetsWithBody Check Restore Targets
+//
+// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+//
+// **Required permission:** `storage:restore` and `sources:view`
+//
+// Takes any type of body and a specified content type.
+//
+// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+func (c *Client) CheckRestoreTargetsWithBody(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckRestoreTargetsRequestWithBody(c.Server, id, contentType, body)
+	if err != nil {
+		return nil, err
+	}
+	req = req.WithContext(ctx)
+	if err := c.applyEditors(ctx, req, reqEditors); err != nil {
+		return nil, err
+	}
+	return c.Client.Do(req)
+}
+
+// CheckRestoreTargets Check Restore Targets
+//
+// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+//
+// **Required permission:** `storage:restore` and `sources:view`
+//
+// Takes a body of the `application/json` content type.
+//
+// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+func (c *Client) CheckRestoreTargets(ctx context.Context, id ResourceId, body CheckRestoreTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*http.Response, error) {
+	req, err := NewCheckRestoreTargetsRequest(c.Server, id, body)
 	if err != nil {
 		return nil, err
 	}
@@ -9148,6 +9270,8 @@ func (c *Client) GetStorageHistory(ctx context.Context, id ResourceId, params *G
 // - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 // - A version guard prevents restoring newer dump formats to older database servers.
 // - `databaseMapping` allows renaming databases during multi-DB restores.
+// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+// - A connection whose setting Restore target is switched off answers `400`.
 // - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 //
 // **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -9174,6 +9298,8 @@ func (c *Client) RestoreBackupWithBody(ctx context.Context, id ResourceId, conte
 // - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 // - A version guard prevents restoring newer dump formats to older database servers.
 // - `databaseMapping` allows renaming databases during multi-DB restores.
+// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+// - A connection whose setting Restore target is switched off answers `400`.
 // - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 //
 // **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -11018,6 +11144,53 @@ func NewGetHealthHistoryRequest(server string, id ResourceId, params *GetHealthH
 	if err != nil {
 		return nil, err
 	}
+
+	return req, nil
+}
+
+// NewCheckRestoreTargetsRequest calls the generic CheckRestoreTargets builder with application/json body
+func NewCheckRestoreTargetsRequest(server string, id ResourceId, body CheckRestoreTargetsJSONRequestBody) (*http.Request, error) {
+	var bodyReader io.Reader
+	buf, err := runtime.JSONMarshal(body)
+	if err != nil {
+		return nil, err
+	}
+	bodyReader = bytes.NewReader(buf)
+	return NewCheckRestoreTargetsRequestWithBody(server, id, "application/json", bodyReader)
+}
+
+// NewCheckRestoreTargetsRequestWithBody constructs an http.Request for the CheckRestoreTargets method, with any body, and a specified content type
+func NewCheckRestoreTargetsRequestWithBody(server string, id ResourceId, contentType string, body io.Reader) (*http.Request, error) {
+	var err error
+
+	var pathParam0 string
+
+	pathParam0, err = runtime.StyleParamWithOptions("simple", false, "id", id, runtime.StyleParamOptions{ParamLocation: runtime.ParamLocationPath, Type: "string", Format: ""})
+	if err != nil {
+		return nil, err
+	}
+
+	serverURL, err := url.Parse(server)
+	if err != nil {
+		return nil, err
+	}
+
+	operationPath := "/adapters/" + pathParam0 + "/restore-target"
+	if operationPath[0] == '/' {
+		operationPath = "." + operationPath
+	}
+
+	queryURL, err := serverURL.Parse(operationPath)
+	if err != nil {
+		return nil, err
+	}
+
+	req, err := http.NewRequest(http.MethodPost, queryURL.String(), body)
+	if err != nil {
+		return nil, err
+	}
+
+	req.Header.Add("Content-Type", contentType)
 
 	return req, nil
 }
@@ -15360,6 +15533,28 @@ type ClientWithResponsesInterface interface {
 	// Corresponds with GET /adapters/{id}/health-history (the `GetHealthHistory` operationId).
 	GetHealthHistoryWithResponse(ctx context.Context, id ResourceId, params *GetHealthHistoryParams, reqEditors ...RequestEditorFn) (*GetHealthHistoryResponse, error)
 
+	// CheckRestoreTargetsWithBodyWithResponse Check Restore Targets
+	//
+	// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+	//
+	// **Required permission:** `storage:restore` and `sources:view`
+	//
+	// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+	CheckRestoreTargetsWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckRestoreTargetsResponse, error)
+
+	// CheckRestoreTargetsWithResponse Check Restore Targets
+	//
+	// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+	//
+	// **Required permission:** `storage:restore` and `sources:view`
+	//
+	// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+	//
+	// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+	CheckRestoreTargetsWithResponse(ctx context.Context, id ResourceId, body CheckRestoreTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckRestoreTargetsResponse, error)
+
 	// GetConnectionShareWithResponse Connection Sharing
 	//
 	// Who gets a destination or a notification channel of the tenant of the request: every other
@@ -16217,6 +16412,8 @@ type ClientWithResponsesInterface interface {
 	// - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 	// - A version guard prevents restoring newer dump formats to older database servers.
 	// - `databaseMapping` allows renaming databases during multi-DB restores.
+	// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+	// - A connection whose setting Restore target is switched off answers `400`.
 	// - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 	//
 	// **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -16233,6 +16430,8 @@ type ClientWithResponsesInterface interface {
 	// - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 	// - A version guard prevents restoring newer dump formats to older database servers.
 	// - `databaseMapping` allows renaming databases during multi-DB restores.
+	// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+	// - A connection whose setting Restore target is switched off answers `400`.
 	// - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 	//
 	// **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -18546,6 +18745,137 @@ func (r GetHealthHistoryResponse) StatusCode() int {
 
 // ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
 func (r GetHealthHistoryResponse) ContentType() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Header.Get("Content-Type")
+	}
+	return ""
+}
+
+type CheckRestoreTargetsResponse struct {
+	Body         []byte
+	HTTPResponse *http.Response
+	// JSON200 the response for an HTTP 200 `application/json` response
+	JSON200 *struct {
+		Data *struct {
+			Rights *struct {
+				// AnyPath Any path, rather than the saved databases and a new name beside them
+				AnyPath     *bool `json:"anyPath,omitempty"`
+				InContainer *bool `json:"inContainer,omitempty"`
+
+				// Login The SSH login new files belong to
+				Login        *string `json:"login,omitempty"`
+				OnThisServer *bool   `json:"onThisServer,omitempty"`
+			} `json:"rights,omitempty"`
+			Targets *[]struct {
+				// Database The database of the connection at this path
+				Database     *string   `json:"database,omitempty"`
+				NewFolders   *[]string `json:"newFolders,omitempty"`
+				OriginalName *string   `json:"originalName,omitempty"`
+				Path         *string   `json:"path,omitempty"`
+
+				// Problem Why the restore would refuse it, in place of the fields above
+				Problem *string                                                 `json:"problem,omitempty"`
+				Size    *int                                                    `json:"size,omitempty"`
+				State   *CheckRestoreTargets200JSONResponseBodyDataTargetsState `json:"state,omitempty"`
+
+				// Taken Another file has that name already
+				Taken *bool `json:"taken,omitempty"`
+
+				// UsedBy Other connections that back up this file
+				UsedBy *[]string `json:"usedBy,omitempty"`
+			} `json:"targets,omitempty"`
+		} `json:"data,omitempty"`
+		Success *bool `json:"success,omitempty"`
+	}
+	// JSON400 the response for an HTTP 400 `application/json` response
+	JSON400 *BadRequest
+	// JSON401 the response for an HTTP 401 `application/json` response
+	JSON401 *Unauthorized
+	// JSON403 the response for an HTTP 403 `application/json` response
+	JSON403 *Forbidden
+	// JSON404 the response for an HTTP 404 `application/json` response
+	JSON404 *NotFound
+}
+
+// GetJSON200 returns the response for an HTTP 200 `application/json` response
+func (r CheckRestoreTargetsResponse) GetJSON200() *struct {
+	Data *struct {
+		Rights *struct {
+			// AnyPath Any path, rather than the saved databases and a new name beside them
+			AnyPath     *bool `json:"anyPath,omitempty"`
+			InContainer *bool `json:"inContainer,omitempty"`
+
+			// Login The SSH login new files belong to
+			Login        *string `json:"login,omitempty"`
+			OnThisServer *bool   `json:"onThisServer,omitempty"`
+		} `json:"rights,omitempty"`
+		Targets *[]struct {
+			// Database The database of the connection at this path
+			Database     *string   `json:"database,omitempty"`
+			NewFolders   *[]string `json:"newFolders,omitempty"`
+			OriginalName *string   `json:"originalName,omitempty"`
+			Path         *string   `json:"path,omitempty"`
+
+			// Problem Why the restore would refuse it, in place of the fields above
+			Problem *string                                                 `json:"problem,omitempty"`
+			Size    *int                                                    `json:"size,omitempty"`
+			State   *CheckRestoreTargets200JSONResponseBodyDataTargetsState `json:"state,omitempty"`
+
+			// Taken Another file has that name already
+			Taken *bool `json:"taken,omitempty"`
+
+			// UsedBy Other connections that back up this file
+			UsedBy *[]string `json:"usedBy,omitempty"`
+		} `json:"targets,omitempty"`
+	} `json:"data,omitempty"`
+	Success *bool `json:"success,omitempty"`
+} {
+	return r.JSON200
+}
+
+// GetJSON400 returns the response for an HTTP 400 `application/json` response
+func (r CheckRestoreTargetsResponse) GetJSON400() *BadRequest {
+	return r.JSON400
+}
+
+// GetJSON401 returns the response for an HTTP 401 `application/json` response
+func (r CheckRestoreTargetsResponse) GetJSON401() *Unauthorized {
+	return r.JSON401
+}
+
+// GetJSON403 returns the response for an HTTP 403 `application/json` response
+func (r CheckRestoreTargetsResponse) GetJSON403() *Forbidden {
+	return r.JSON403
+}
+
+// GetJSON404 returns the response for an HTTP 404 `application/json` response
+func (r CheckRestoreTargetsResponse) GetJSON404() *NotFound {
+	return r.JSON404
+}
+
+// GetBody returns the raw response body bytes
+func (r CheckRestoreTargetsResponse) GetBody() []byte {
+	return r.Body
+}
+
+// Status returns HTTPResponse.Status
+func (r CheckRestoreTargetsResponse) Status() string {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.Status
+	}
+	return http.StatusText(0)
+}
+
+// StatusCode returns HTTPResponse.StatusCode
+func (r CheckRestoreTargetsResponse) StatusCode() int {
+	if r.HTTPResponse != nil {
+		return r.HTTPResponse.StatusCode
+	}
+	return 0
+}
+
+// ContentType is a convenience method to retrieve the Content-Type value from the HTTP response headers
+func (r CheckRestoreTargetsResponse) ContentType() string {
 	if r.HTTPResponse != nil {
 		return r.HTTPResponse.Header.Get("Content-Type")
 	}
@@ -25096,6 +25426,40 @@ func (c *ClientWithResponses) GetHealthHistoryWithResponse(ctx context.Context, 
 	return ParseGetHealthHistoryResponse(rsp)
 }
 
+// CheckRestoreTargetsWithBodyWithResponse Check Restore Targets
+//
+// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+//
+// **Required permission:** `storage:restore` and `sources:view`
+//
+// Takes any type of body and a specified content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+func (c *ClientWithResponses) CheckRestoreTargetsWithBodyWithResponse(ctx context.Context, id ResourceId, contentType string, body io.Reader, reqEditors ...RequestEditorFn) (*CheckRestoreTargetsResponse, error) {
+	rsp, err := c.CheckRestoreTargetsWithBody(ctx, id, contentType, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckRestoreTargetsResponse(rsp)
+}
+
+// CheckRestoreTargetsWithResponse Check Restore Targets
+//
+// Says where a restore into a SQLite or Firebird connection would write, without writing anything: what the caller may do with the files of the connection, and for each database what lies at its target. It follows the rules of the restore itself, so a target the restore would refuse carries a `problem`.
+//
+// **Required permission:** `storage:restore` and `sources:view`
+//
+// Takes a body of the `application/json` content type, and returns a wrapper object for the known response body format(s).
+//
+// Corresponds with POST /adapters/{id}/restore-target (the `CheckRestoreTargets` operationId).
+func (c *ClientWithResponses) CheckRestoreTargetsWithResponse(ctx context.Context, id ResourceId, body CheckRestoreTargetsJSONRequestBody, reqEditors ...RequestEditorFn) (*CheckRestoreTargetsResponse, error) {
+	rsp, err := c.CheckRestoreTargets(ctx, id, body, reqEditors...)
+	if err != nil {
+		return nil, err
+	}
+	return ParseCheckRestoreTargetsResponse(rsp)
+}
+
 // GetConnectionShareWithResponse Connection Sharing
 //
 // Who gets a destination or a notification channel of the tenant of the request: every other
@@ -26385,6 +26749,8 @@ func (c *ClientWithResponses) GetStorageHistoryWithResponse(ctx context.Context,
 // - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 // - A version guard prevents restoring newer dump formats to older database servers.
 // - `databaseMapping` allows renaming databases during multi-DB restores.
+// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+// - A connection whose setting Restore target is switched off answers `400`.
 // - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 //
 // **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -26407,6 +26773,8 @@ func (c *ClientWithResponses) RestoreBackupWithBodyWithResponse(ctx context.Cont
 // - `privilegedAuth` provides elevated credentials for `CREATE DATABASE` permissions.
 // - A version guard prevents restoring newer dump formats to older database servers.
 // - `databaseMapping` allows renaming databases during multi-DB restores.
+// - The databases of SQLite and Firebird are files. `storage:restore` overwrites the databases the connection saves, and adds a SQLite file under a new name in the folder of one of them. Any other `targetPath`, and a file that is there and that the connection does not save, also needs `sources:write`, else it answers `403`. A SQLite file on the server DBackup runs on takes another path only from a platform admin signed in with a session, never from an API key.
+// - A connection whose setting Restore target is switched off answers `400`.
 // - A restore over databases of a shared server that customers hold now needs `overwriteCustomerDatabases: true`, else it answers `400`. The audit entry names those customers.
 //
 // **Required permission:** `storage:restore`. A configuration backup, a file in `config-backups/` or one whose `.meta.json` says `sourceType: SYSTEM`, answers `403` unless a platform admin is signed in with a session, never for an API key. Its restore goes through Settings.
@@ -28387,6 +28755,91 @@ func ParseGetHealthHistoryResponse(rsp *http.Response) (*GetHealthHistoryRespons
 			return nil, err
 		}
 		response.JSON403 = &dest
+
+	}
+
+	return response, nil
+}
+
+// ParseCheckRestoreTargetsResponse parses an HTTP response from a CheckRestoreTargetsWithResponse call
+func ParseCheckRestoreTargetsResponse(rsp *http.Response) (*CheckRestoreTargetsResponse, error) {
+	bodyBytes, err := io.ReadAll(rsp.Body)
+	defer func() { _ = rsp.Body.Close() }()
+	if err != nil {
+		return nil, err
+	}
+
+	response := &CheckRestoreTargetsResponse{
+		Body:         bodyBytes,
+		HTTPResponse: rsp,
+	}
+
+	switch {
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 200:
+		var dest struct {
+			Data *struct {
+				Rights *struct {
+					// AnyPath Any path, rather than the saved databases and a new name beside them
+					AnyPath     *bool `json:"anyPath,omitempty"`
+					InContainer *bool `json:"inContainer,omitempty"`
+
+					// Login The SSH login new files belong to
+					Login        *string `json:"login,omitempty"`
+					OnThisServer *bool   `json:"onThisServer,omitempty"`
+				} `json:"rights,omitempty"`
+				Targets *[]struct {
+					// Database The database of the connection at this path
+					Database     *string   `json:"database,omitempty"`
+					NewFolders   *[]string `json:"newFolders,omitempty"`
+					OriginalName *string   `json:"originalName,omitempty"`
+					Path         *string   `json:"path,omitempty"`
+
+					// Problem Why the restore would refuse it, in place of the fields above
+					Problem *string                                                 `json:"problem,omitempty"`
+					Size    *int                                                    `json:"size,omitempty"`
+					State   *CheckRestoreTargets200JSONResponseBodyDataTargetsState `json:"state,omitempty"`
+
+					// Taken Another file has that name already
+					Taken *bool `json:"taken,omitempty"`
+
+					// UsedBy Other connections that back up this file
+					UsedBy *[]string `json:"usedBy,omitempty"`
+				} `json:"targets,omitempty"`
+			} `json:"data,omitempty"`
+			Success *bool `json:"success,omitempty"`
+		}
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON200 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 400:
+		var dest BadRequest
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON400 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 401:
+		var dest Unauthorized
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON401 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 403:
+		var dest Forbidden
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON403 = &dest
+
+	case strings.Contains(rsp.Header.Get("Content-Type"), "json") && rsp.StatusCode == 404:
+		var dest NotFound
+		if err := runtime.JSONUnmarshal(bodyBytes, &dest); err != nil {
+			return nil, err
+		}
+		response.JSON404 = &dest
 
 	}
 
