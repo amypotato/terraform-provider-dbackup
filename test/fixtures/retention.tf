@@ -99,7 +99,11 @@ data "dbackup_notification_template" "alerts" {
   name = "Lab failures"
   lifecycle {
     postcondition {
-      condition     = self.channel_ids == toset(["lab-alerts"]) && self.events_by_channel["lab-alerts"] == toset(["PARTIAL", "FAILED"])
+      condition = (
+        length(self.job_ids) == 0 &&
+        self.channel_ids == toset(["lab-alerts"]) &&
+        self.events_by_channel["lab-alerts"] == toset(["PARTIAL", "FAILED"])
+      )
       error_message = "Incorrect notification filters."
     }
   }
