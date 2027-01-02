@@ -39,7 +39,7 @@ function prepare() {
   const cipher = createCipheriv('aes-256-gcm', Buffer.from(process.env.ENCRYPTION_KEY, 'hex'), iv)
   const sealed = cipher.update(randomBytes(32).toString('hex'), 'utf8', 'hex') + cipher.final('hex')
   const envelope = [iv.toString('hex'), cipher.getAuthTag().toString('hex'), sealed].join(':')
-  assert.equal(db.prepare("UPDATE EncryptionProfile SET secretKey=? WHERE name='Lab vault'").run(envelope).changes, 1)
+  assert.equal(db.prepare("UPDATE EncryptionProfile SET secretKey=?, kitDownloadedAt=? WHERE name='Lab vault'").run(envelope, Date.parse("2026-01-02T03:04:05Z")).changes, 1)
   db.close()
 }
 

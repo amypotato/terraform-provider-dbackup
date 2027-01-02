@@ -123,7 +123,7 @@ LOOKUPS = {
     "encryption_profile": (
         "Archive vault",
         "vault:read",
-        "Use the profile ID as `encryption_profile_id` on a job. The encryption key remains in DBackup.",
+        "Use the profile ID as `encryption_profile_id` on a job. Check `recovery_kit_downloaded` before using the profile. A download record cannot establish that the saved kit is still available or usable. The provider never retrieves the kit or key.",
     ),
     "user": (
         "Alex Smith",
