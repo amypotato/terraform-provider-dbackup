@@ -17,9 +17,9 @@ import zipfile
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
-# Pin the v0.2.0 source independently of the local mirror labels.
-BASELINE = "40f5b16244476d2f59d771e7dc818b31b26f06d0"
-PREVIOUS, CURRENT = "0.2.0", "0.2.1"
+# Pin the v0.2.1 source independently of the local mirror labels.
+BASELINE = "ce457dc3d1daf547e0c3275d1dd794cf17d3fd69"
+PREVIOUS, CURRENT = "0.2.1", "0.3.0"
 DEFAULT_VERSION = "5.2.0"
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -311,8 +311,6 @@ resource "dbackup_connection_share" "invalid" {
         # A refresh could conceal dropped attributes by reading them from the API.
         cmd("plan", "-refresh=false", "-detailed-exitcode", "-no-color", "-input=false")
         cmd("apply", "-refresh-only", "-auto-approve", "-no-color")
-        # Only the new database_files attribute is absent from v0.2.0 state.
-        initial["dbackup_source"]["database_files"] = None
         assert state() == initial, "provider upgrade changed managed attributes"
         plan()
         cmd("destroy", "-no-color", "-auto-approve")

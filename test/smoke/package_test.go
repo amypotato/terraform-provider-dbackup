@@ -75,7 +75,7 @@ func TestPackage(t *testing.T) {
 				t.Fatal(err)
 			}
 			write(t, filepath.Join(mirror, name), archive)
-			config := strings.NewReplacer("local/dbackup", source, `"0.2.1"`, fmt.Sprintf("%q", meta.Version)).Replace(string(read(t, "../../examples/main.tf")))
+			config := strings.NewReplacer("local/dbackup", source, `"0.3.0"`, fmt.Sprintf("%q", meta.Version)).Replace(string(read(t, "../../examples/main.tf")))
 			write(t, filepath.Join(work, "main.tf"), []byte(config))
 			run := command(t, cli, work, jobServer(t).URL)
 			var version struct{ Platform string }
