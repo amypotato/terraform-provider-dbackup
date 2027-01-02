@@ -3,6 +3,12 @@ data "dbackup_retention_policy" "all" {
 }
 data "dbackup_encryption_profile" "vault" {
   name = "Lab vault"
+  lifecycle {
+    postcondition {
+      condition     = self.recovery_kit_downloaded && self.recovery_kit_downloaded_at == "2026-01-02T03:04:05.000Z"
+      error_message = "Missing recovery kit download record."
+    }
+  }
 }
 resource "dbackup_job" "archive" {
   name                  = "Retention test"

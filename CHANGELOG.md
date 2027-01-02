@@ -7,6 +7,7 @@
 - Read the scheduler time zone, effective cron schedule and server-calculated next job run.
 - Read retention counts, event filters by channel, naming patterns, schedules and exclusion settings from template lookups.
 - Inspect SSH host key verification, saved fingerprints and endpoint matches without making a network probe.
+- Check recovery kit download status and time with `dbackup_encryption_profile`.
 - Manage ordered email recipient and database lists with `config_lists`.
 - Inspect public connection settings and credential references by name or ID.
 - Read cached inventory and job coverage with `dbackup_database_catalog`. Use `dbackup_live_databases` for explicit live discovery.

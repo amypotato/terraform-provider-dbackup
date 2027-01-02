@@ -138,9 +138,9 @@ func lookups() []func() datasource.DataSource {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListTenants(ctx))
 		return r.Data, e
 	})
-	list = append(list, jobLookup())
+	list = append(list, jobLookup(), encryptionProfileLookup())
 	for _, s := range []struct{ name, route, field string }{
-		{"encryption_profile", "vault/keys", "keys"}, {"api_key", "api-keys", "keys"}, {"user", "users", "users"}, {"group", "groups", "groups"},
+		{"api_key", "api-keys", "keys"}, {"user", "users", "users"}, {"group", "groups", "groups"},
 	} {
 		add(s.name, func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 			type model = client.Envelope[map[string]json.RawMessage]
