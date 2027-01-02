@@ -2,11 +2,20 @@
 
 ## Unreleased
 
+## v0.2.1 — 2027-01-02
+
+This release supports [DBackup 5.2.0](https://github.com/Skyfay/DBackup/releases/tag/v5.2.0) and retains compatibility with DBackup 5.1.0.
+
 ### Added
 
-- Support [DBackup 5.2.0](https://github.com/Skyfay/DBackup/releases/tag/v5.2.0) while retaining 5.1.0 compatibility.
-- Map database names to paths with `database_files` on [sources](docs/resources/source.md) and [source lookups](docs/data-sources/source.md). SQLite supports multiple files from 5.2.0. Existing single-file `config.path` configurations still work. Firebird uses the same map for aliases.
+- Map database names to paths with `database_files` on [sources](docs/resources/source.md) and [source lookups](docs/data-sources/source.md). Use the names in job selections. SQLite supports multiple files over SSH on DBackup 5.2.0. Firebird uses the same map for aliases.
 - Read a connection’s saved `health_check_interval_minutes` override on DBackup 5.2.0. The value is null when inherited or unavailable.
+
+### Upgrading from v0.2.0
+
+No manual state migration is required. Existing single-file SQLite configurations can keep `config.path`. Source lookups now include database names and file paths in state. Protect state and saved plans accordingly.
+
+If you pinned `0.2.0`, update the version constraint to `0.2.1`, run `tofu init -upgrade` or `terraform init -upgrade`, then review the plan.
 
 ## v0.2.0 — 2027-01-02
 
