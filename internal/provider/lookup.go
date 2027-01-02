@@ -130,7 +130,7 @@ func lookups() []func() datasource.DataSource {
 	for _, a := range connectionKinds {
 		list = append(list, detailLookup(a.name, connectionAttributes(a.kind), a.list, func(r remoteAdapter) client.Ref { return r.Ref }, connectionFields))
 	}
-	list = append(list, credentialLookup())
+	list = append(list, credentialLookup(), credentialsInventory)
 	add("tenant", func(ctx context.Context, c *client.Client) ([]client.Ref, error) {
 		r, e := client.Decode[client.Envelope[[]client.Ref]](c.ListTenants(ctx))
 		return r.Data, e

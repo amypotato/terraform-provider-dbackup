@@ -13,11 +13,11 @@ func TestCredentialMetadata(t *testing.T) {
 		if r.Method != "GET" || r.URL.RequestURI() != "/api/credentials" {
 			t.Error("unexpected credential request")
 		}
-		_, _ = io.WriteString(w, `{"data":[{"id":"login","name":"Alerts","type":"WEBHOOK","createdAt":"2025-01-02T03:04:05Z","updatedAt":"2026-01-02T03:04:05Z","data":{"url":"private"},"secretStatus":{"authHeader":false,"unknown":true}}]}`)
+		_, _ = io.WriteString(w, `{"data":[{"id":"login","name":"Alerts","description":"Ops notes","type":"WEBHOOK","createdAt":"2025-01-02T03:04:05Z","updatedAt":"2026-01-02T03:04:05Z","data":{"url":"private"},"secretStatus":{"authHeader":false,"unknown":true}}]}`)
 	})
 	d := credentialLookup()().(*lookup)
 	_, fields, err := d.resolve(t.Context(), c, lookupState{Name: str("Alerts")})
-	if err != nil || len(fields) != 4 || !fields["type"].Equal(str("WEBHOOK")) || !fields["updated_at"].Equal(str("2026-01-02T03:04:05Z")) {
+	if err != nil || len(fields) != 5 || !fields["description"].Equal(str("Ops notes")) || !fields["type"].Equal(str("WEBHOOK")) || !fields["updated_at"].Equal(str("2026-01-02T03:04:05Z")) {
 		t.Fatalf("incorrect metadata: %v", err)
 	}
 	flags := fields["secret_status"].(types.Map).Elements()

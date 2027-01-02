@@ -102,7 +102,7 @@ LOOKUPS = {
     "credential": (
         "Orders login",
         "credentials:read",
-        "Set a connection’s `credential_id`. Compare `updated_at` to a trusted timestamp to detect profile changes. A change can include a rename. The API omits webhook URL presence in DBackup 5.1.0, so an empty `secret_status` cannot establish whether a URL is configured or a notification was delivered.",
+        "Set a connection’s `credential_id`. Use `description` for profile notes and keep secrets out of descriptions. Compare `updated_at` to a trusted timestamp to detect profile changes. A change can include a rename. The API omits webhook URL presence in DBackup 5.1.0, so an empty `secret_status` cannot establish whether a URL is configured or a notification was delivered.",
     ),
     "notification_channel": (
         "Backup failures",

@@ -59,6 +59,7 @@ OBSERVATIONS = {
     "scheduler": ("", "timezone"),
     "health": ("", "status"),
     "jobs": ("", "job_ids"),
+    "credentials": ("", "credential_ids"),
     "notification_channels": ("", "channel_ids"),
     "job_status": ('  job_id = "JOB_ID"\n', "last_status"),
     "connection_health": ('  adapter_id = "CONNECTION_ID"\n', "status"),
