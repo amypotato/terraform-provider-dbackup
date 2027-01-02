@@ -4,6 +4,7 @@
 
 ### Added
 
+- Inventory visible credential profiles with [`dbackup_credentials`](docs/data-sources/credentials.md) and read descriptions through both the inventory and the [single-profile lookup](docs/data-sources/credential.md). Descriptions are stored in state.
 - List visible notification channels with [`dbackup_notification_channels`](docs/data-sources/notification_channels.md). Compare IDs across owned and shared channels and inspect saved health status without triggering a check.
 
 ## v0.2.1 — 2027-01-02

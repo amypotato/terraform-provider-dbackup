@@ -16,22 +16,31 @@ import (
 type credentialMetadata struct {
 	client.Ref
 	Type, CreatedAt, UpdatedAt string
+	Description                *string
 	SecretStatus               map[string]*bool
 }
 
 func credentialLookup() func() datasource.DataSource {
-	return detailLookup("credential", map[string]schema.Attribute{
+	return detailLookup("credential", credentialAttributes(), listCredentialMetadata, func(r credentialMetadata) client.Ref { return r.Ref }, credentialFields)
+}
+
+func credentialAttributes() map[string]schema.Attribute {
+	return map[string]schema.Attribute{
+		"description":   schema.StringAttribute{Computed: true, Description: "Profile description as saved in DBackup. Null when absent. Descriptions are stored in state."},
 		"type":          schema.StringAttribute{Computed: true, Description: "DBackup credential type, such as WEBHOOK or USERNAME_PASSWORD."},
 		"created_at":    schema.StringAttribute{Computed: true, Description: "Profile creation time (RFC 3339)."},
 		"updated_at":    schema.StringAttribute{Computed: true, Description: "Latest profile modification time (RFC 3339), including metadata changes."},
 		"secret_status": schema.MapAttribute{Computed: true, ElementType: types.BoolType, Description: "Presence flags for known secret fields, keyed by DBackup field name. Missing keys are unreported. Null if the server supplies no status map."},
-	}, listCredentialMetadata, func(r credentialMetadata) client.Ref { return r.Ref }, credentialFields)
+	}
 }
 
 // The normal list response already includes presence flags. Never request
 // a decrypted profile to infer a missing flag.
 func listCredentialMetadata(ctx context.Context, c *client.Client) ([]credentialMetadata, error) {
 	r, err := client.Decode[client.Envelope[[]credentialMetadata]](c.ListCredentialProfiles(ctx, nil))
+	if err == nil && r.Data == nil {
+		return nil, errors.New("missing credential inventory")
+	}
 	return r.Data, err
 }
 
@@ -58,5 +67,9 @@ func credentialFields(_ context.Context, r credentialMetadata) (lookupFields, er
 		}
 		status = m
 	}
-	return lookupFields{"type": str(r.Type), "created_at": str(r.CreatedAt), "updated_at": str(r.UpdatedAt), "secret_status": status}, nil
+	return lookupFields{
+		"type": str(r.Type), "description": types.StringPointerValue(r.Description),
+		"created_at": str(r.CreatedAt), "updated_at": str(r.UpdatedAt),
+		"secret_status": status,
+	}, nil
 }

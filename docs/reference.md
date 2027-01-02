@@ -211,6 +211,7 @@ For object lookups, supply exactly one of `name` or `id`. The lookup returns bot
 - [`dbackup_api_key`](data-sources/api_key.md)
 - [`dbackup_connection_health`](data-sources/connection_health.md)
 - [`dbackup_credential`](data-sources/credential.md)
+- [`dbackup_credentials`](data-sources/credentials.md)
 - [`dbackup_database_catalog`](data-sources/database_catalog.md)
 - [`dbackup_destination`](data-sources/destination.md)
 - [`dbackup_directory_source`](data-sources/directory_source.md)

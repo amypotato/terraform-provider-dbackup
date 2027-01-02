@@ -11,6 +11,7 @@ variable "revision" {
 
 resource "dbackup_credential" "login" {
   name            = "Test login ${var.revision}"
+  description     = "Lab login profile"
   type            = "USERNAME_PASSWORD"
   data_wo         = { username = "lab", password = var.secret }
   data_wo_version = var.revision
