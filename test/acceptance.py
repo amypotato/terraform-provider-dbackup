@@ -17,9 +17,9 @@ import zipfile
 from contextlib import contextmanager
 
 ROOT = Path(__file__).resolve().parents[1]
-# Pin the v0.1.0 source independently of the local mirror labels.
-BASELINE = "dcf5e3b73ac14aa37cf0971c8960b8eaf3e99707"
-PREVIOUS, CURRENT = "0.1.0", "0.2.0"
+# Pin the v0.2.0 source independently of the local mirror labels.
+BASELINE = "40f5b16244476d2f59d771e7dc818b31b26f06d0"
+PREVIOUS, CURRENT = "0.2.0", "0.2.1"
 DEFAULT_VERSION = "5.2.0"
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
@@ -233,7 +233,7 @@ def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None, versio
     provider = next(v for k, v in schema.items() if k.endswith("/local/dbackup"))
     if upgrade:
         assert len(provider["resource_schemas"]) == 11
-        assert len(provider["data_source_schemas"]) == 19
+        assert len(provider["data_source_schemas"]) == 24
     else:
         for kind, pages in (("resource", "resources"), ("data_source", "data-sources")):
             documented = {"dbackup_" + f.stem for f in (ROOT / "docs" / pages).glob("*.md")}
@@ -311,10 +311,8 @@ resource "dbackup_connection_share" "invalid" {
         # A refresh could conceal dropped attributes by reading them from the API.
         cmd("plan", "-refresh=false", "-detailed-exitcode", "-no-color", "-input=false")
         cmd("apply", "-refresh-only", "-auto-approve", "-no-color")
-        # Additive settings are null on existing adapters.
+        # Only the new database_files attribute is absent from v0.2.0 state.
         initial["dbackup_source"]["database_files"] = None
-        for kind in ("source", "directory_source", "destination", "notification_channel"):
-            initial["dbackup_" + kind]["config_lists"] = None
         assert state() == initial, "provider upgrade changed managed attributes"
         plan()
         cmd("destroy", "-no-color", "-auto-approve")

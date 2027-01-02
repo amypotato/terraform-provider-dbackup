@@ -10,7 +10,7 @@ See the [changelog](CHANGELOG.md) for user-facing changes and upgrade notes. The
 
 Use Go 1.27.5 and Make for local builds. OpenTofu or Terraform 1.11 or newer is required for write-only arguments. See the [compatibility matrix](docs/compatibility.md) for tested versions and import support.
 
-1. Run these commands from the project root. `make install` builds an unsigned provider for this machine under `.local-mirror`. The name `local/dbackup` and version `0.2.0` are local development coordinates. Nothing needs to be published.
+1. Run these commands from the project root. `make install` builds an unsigned provider for this machine under `.local-mirror`. The name `local/dbackup` and version `0.2.1` are local development coordinates. Nothing needs to be published.
 
    ```sh
    make install
