@@ -126,7 +126,7 @@ def index(block):
     example = (root / "examples/main.tf").read_text().rstrip()
     return f"""# DBackup provider
 
-{block["description"]} This preview targets DBackup 5.1.0 and requires OpenTofu or Terraform 1.11 or newer.
+{block["description"]} This provider targets DBackup 5.1.0 and requires OpenTofu or Terraform 1.11 or newer.
 
 ## Configure access
 

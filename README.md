@@ -1,6 +1,6 @@
 # DBackup provider for OpenTofu and Terraform
 
-This local proof of concept manages DBackup v5.1.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
+This provider manages DBackup v5.1.0 through tenant-scoped bearer keys. It uses the Terraform Plugin Framework, protocol 6, and a Go client generated from the [release OpenAPI document](internal/client/api/README.md).
 
 [Provider guide](docs/index.md) · [Resources and data sources](docs/reference.md) · [Releases and registry setup](docs/releasing.md) · [API mapping](docs/api-contract.md) · [Minimal job](examples/main.tf) · [Full acceptance configuration](test/main.tf) · [API discovery and permissions](discovery/README.md)
 
@@ -10,7 +10,7 @@ See the [changelog](CHANGELOG.md) for user-facing changes and upgrade notes. The
 
 Use Go 1.27.5 and Make for local builds. OpenTofu or Terraform 1.11 or newer is required for write-only arguments. See the [compatibility matrix](docs/compatibility.md) for tested versions and import support.
 
-1. Run these commands from the project root. `make install` builds an unsigned provider for this machine under `.local-mirror`. The name `local/dbackup` and version `0.1.0` are local development coordinates. Nothing needs to be published.
+1. Run these commands from the project root. `make install` builds an unsigned provider for this machine under `.local-mirror`. The name `local/dbackup` and version `0.2.0` are local development coordinates. Nothing needs to be published.
 
    ```sh
    make install
