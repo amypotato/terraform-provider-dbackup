@@ -36,3 +36,24 @@ func TestTemplateFields(t *testing.T) {
 		}
 	}
 }
+
+func TestRetentionFlags(t *testing.T) {
+	for _, tc := range []struct {
+		raw                   string
+		defaultPolicy, system types.Bool
+	}{
+		{`{"isDefault":true,"isSystem":false}`, types.BoolValue(true), types.BoolValue(false)},
+		{`{"isDefault":false,"isSystem":true}`, types.BoolValue(false), types.BoolValue(true)},
+		{`{}`, types.BoolNull(), types.BoolNull()},
+	} {
+		var row templateRow
+		if err := json.Unmarshal([]byte(tc.raw), &row); err != nil {
+			t.Fatal(err)
+		}
+		row.Config.Mode = "NONE"
+		fields, err := row.retention(t.Context())
+		if err != nil || !fields["is_default"].Equal(tc.defaultPolicy) || !fields["is_system"].Equal(tc.system) {
+			t.Errorf("wrong flags for %s: %v", tc.raw, err)
+		}
+	}
+}

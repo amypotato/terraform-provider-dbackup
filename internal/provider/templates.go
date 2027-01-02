@@ -17,7 +17,8 @@ import (
 
 type templateRow struct {
 	client.Ref
-	Config struct {
+	IsDefault, IsSystem *bool
+	Config              struct {
 		Mode   string
 		Simple struct{ KeepCount *int64 }
 		Smart  map[string]int64
@@ -37,6 +38,8 @@ func templateLookups() []func() datasource.DataSource {
 		attrs            map[string]schema.Attribute
 	}{
 		{"retention_policy", "retention", map[string]schema.Attribute{
+			"is_default":   schema.BoolAttribute{Computed: true, Description: "Whether this is the tenant default retention policy."},
+			"is_system":    schema.BoolAttribute{Computed: true, Description: "Whether this policy is built into DBackup."},
 			"mode":         schema.StringAttribute{Computed: true, Description: "NONE, SIMPLE or SMART."},
 			"keep_count":   schema.Int64Attribute{Computed: true, Description: "Number of backups kept in SIMPLE mode. Null otherwise."},
 			"smart_counts": schema.MapAttribute{Computed: true, ElementType: types.Int64Type, Description: "SMART retention limits by tier (hourly through yearly). Zero disables a tier. Null for other modes."}}},
@@ -97,7 +100,11 @@ func (r templateRow) fields(ctx context.Context, collection string) (lookupField
 
 func (r templateRow) retention(ctx context.Context) (lookupFields, error) {
 	cfg := r.Config
-	fields := lookupFields{"mode": str(cfg.Mode), "keep_count": types.Int64Null(), "smart_counts": types.MapNull(types.Int64Type)}
+	fields := lookupFields{
+		"is_default": types.BoolPointerValue(r.IsDefault),
+		"is_system":  types.BoolPointerValue(r.IsSystem),
+		"mode":       str(cfg.Mode), "keep_count": types.Int64Null(), "smart_counts": types.MapNull(types.Int64Type),
+	}
 	switch cfg.Mode {
 	case "NONE":
 	case "SIMPLE":
