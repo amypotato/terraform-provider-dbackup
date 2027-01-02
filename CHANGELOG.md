@@ -2,6 +2,10 @@
 
 ## Unreleased
 
+### Added
+
+- List visible notification channels with [`dbackup_notification_channels`](docs/data-sources/notification_channels.md). Compare IDs across owned and shared channels and inspect saved health status without triggering a check.
+
 ## v0.2.1 — 2027-01-02
 
 This release supports [DBackup 5.2.0](https://github.com/Skyfay/DBackup/releases/tag/v5.2.0) and retains compatibility with DBackup 5.1.0.

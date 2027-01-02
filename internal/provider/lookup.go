@@ -123,7 +123,7 @@ func detailLookup[T any](name string, extra map[string]schema.Attribute,
 }
 
 func lookups() []func() datasource.DataSource {
-	list := append(templateLookups(), jobsInventory)
+	list := append(templateLookups(), jobsInventory, channelsInventory)
 	add := func(name string, fn func(context.Context, *client.Client) ([]client.Ref, error)) {
 		list = append(list, detailLookup(name, nil, fn, func(r client.Ref) client.Ref { return r }, nil))
 	}

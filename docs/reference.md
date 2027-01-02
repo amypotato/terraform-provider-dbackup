@@ -224,6 +224,7 @@ For object lookups, supply exactly one of `name` or `id`. The lookup returns bot
 - [`dbackup_live_databases`](data-sources/live_databases.md)
 - [`dbackup_naming_template`](data-sources/naming_template.md)
 - [`dbackup_notification_channel`](data-sources/notification_channel.md)
+- [`dbackup_notification_channels`](data-sources/notification_channels.md)
 - [`dbackup_notification_template`](data-sources/notification_template.md)
 - [`dbackup_retention_policy`](data-sources/retention_policy.md)
 - [`dbackup_schedule_preset`](data-sources/schedule_preset.md)
