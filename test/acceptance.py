@@ -1,7 +1,8 @@
-"""CLI acceptance against a new, isolated v5.1.0 instance. No caller-supplied endpoint."""
+"""CLI acceptance against a new, isolated DBackup instance. No caller-supplied endpoint."""
 
 from http.server import BaseHTTPRequestHandler, HTTPServer
 from threading import Thread
+import argparse
 import io
 import json
 import os
@@ -9,7 +10,6 @@ from pathlib import Path
 import secrets
 import shutil
 import subprocess
-import sys
 import tempfile
 import urllib.request
 import time
@@ -20,7 +20,7 @@ ROOT = Path(__file__).resolve().parents[1]
 # Pin the v0.1.0 source independently of the local mirror labels.
 BASELINE = "dcf5e3b73ac14aa37cf0971c8960b8eaf3e99707"
 PREVIOUS, CURRENT = "0.1.0", "0.2.0"
-IMAGE = "skyfay/dbackup:v5.1.0"
+DEFAULT_VERSION = "5.2.0"
 http = urllib.request.build_opener(urllib.request.ProxyHandler({}))
 
 
@@ -29,7 +29,7 @@ def docker(*args, env=None):
 
 
 @contextmanager
-def lab():
+def lab(version=DEFAULT_VERSION):
     nonce = secrets.token_hex(16)
     proc = None
     cid = None
@@ -59,7 +59,7 @@ def lab():
             "DBACKUP_DISCOVERY=" + nonce,
             "-e",
             f"DATABASE_URL=file:/data/db/lab-{nonce}.db",
-            IMAGE,
+            "skyfay/dbackup:v" + version,
             env=env,
         )
         for file in ("test/seed.cjs", "test/relay.cjs", "discovery/probe.cjs"):
@@ -150,7 +150,7 @@ def baseline(folder):
     return source
 
 
-def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None):
+def run(cli, folder, endpoint, key, schema_only, upgrade=False, cid=None, version=DEFAULT_VERSION):
     host = "registry.opentofu.org" if cli == "tofu" else "registry.terraform.io"
     platform = subprocess.check_output(
         ["go", "env", "GOOS", "GOARCH"], text=True
@@ -311,7 +311,8 @@ resource "dbackup_connection_share" "invalid" {
         # A refresh could conceal dropped attributes by reading them from the API.
         cmd("plan", "-refresh=false", "-detailed-exitcode", "-no-color", "-input=false")
         cmd("apply", "-refresh-only", "-auto-approve", "-no-color")
-        # The only added managed field must be null on pre-list adapters.
+        # Additive settings are null on existing adapters.
+        initial["dbackup_source"]["database_files"] = None
         for kind in ("source", "directory_source", "destination", "notification_channel"):
             initial["dbackup_" + kind]["config_lists"] = None
         assert state() == initial, "provider upgrade changed managed attributes"
@@ -348,8 +349,8 @@ resource "dbackup_connection_share" "invalid" {
     cmd("state", "rm", *addresses.values())
     identity = False
     if cli == "terraform":
-        version = json.loads(cmd("version", "-json"))["terraform_version"]
-        identity = tuple(map(int, version.split(".")[:2])) >= (1, 12)
+        cli_version = json.loads(cmd("version", "-json"))["terraform_version"]
+        identity = tuple(map(int, cli_version.split(".")[:2])) >= (1, 12)
 
     def changes(filename):
         plan_json = json.loads(cmd("show", "-json", filename))
@@ -624,6 +625,30 @@ resource "dbackup_connection_share" "invalid" {
     cmd("destroy", "-no-color", "-auto-approve")
     assert not state()
 
+    if version == "5.2.0":
+        # No SSH server is needed to configure files or read their saved names.
+        fixture = (ROOT / "test/fixtures/sqlite.tf").read_text()
+        main.write_text(fixture)
+        cmd("apply", "-no-color", "-auto-approve")
+        source = state()["dbackup_source"]
+        assert source["database_files"] == {"orders": "/data/orders.db", "logs": "/data/logs.db"}
+        plan()
+        api("/adapters/" + source["id"], "PUT", {"metadata": {"healthCheckIntervalMinutes": 15}})
+        env["TF_VAR_expected_interval"] = "15"
+        main.write_text(fixture.replace("/data/logs.db", "/archive/logs.db"))
+        cmd("apply", "-no-color", "-auto-approve")
+        plan()
+        address = "dbackup_source.sqlite"
+        cmd("state", "rm", address)
+        cmd("import", "-no-color", address, source["id"])
+        assert state()["dbackup_source"]["database_files"]["logs"] == "/archive/logs.db"
+        # Restore the write-only counter after import.
+        cmd("apply", "-no-color", "-auto-approve")
+        plan()
+        cmd("destroy", "-no-color", "-auto-approve")
+        assert not state()
+        del env["TF_VAR_expected_interval"]
+
     # Reuse the now-empty state. Only the fixture operator can trigger a run
     # or download the encrypted file, directly inside the isolated container.
     shutil.copy(ROOT / "test/fixtures/retention.tf", main)
@@ -643,19 +668,25 @@ resource "dbackup_connection_share" "invalid" {
 
 
 if __name__ == "__main__":
-    cli = sys.argv[1]
-    assert cli in ("tofu", "terraform")
+    parser = argparse.ArgumentParser()
+    parser.add_argument("cli", choices=("tofu", "terraform"))
+    parser.add_argument("--dbackup", choices=("5.1.0", "5.2.0"), default=DEFAULT_VERSION)
+    parser.add_argument("--schema", action="store_true")
+    parser.add_argument("--upgrade", action="store_true")
+    args = parser.parse_args()
+    cli = args.cli
     with tempfile.TemporaryDirectory(prefix="dbackup-acc-") as work:
-        if "--schema" in sys.argv:
+        if args.schema:
             run(cli, Path(work), "http://localhost:3000/api", "fake-key", True)
         else:
-            with lab() as (endpoint, key, cid):
+            with lab(args.dbackup) as (endpoint, key, cid):
                 run(
                     cli,
                     Path(work),
                     endpoint,
                     key,
                     False,
-                    upgrade="--upgrade" in sys.argv,
+                    upgrade=args.upgrade,
+                    version=args.dbackup,
                     cid=cid,
                 )
